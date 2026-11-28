@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import atexit
 import json
+import signal
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -824,12 +826,15 @@ class HoneTUI(App[None]):
         self.session_order: list[str] = []
         self.active_session_id: str = ""
         self._session_counter = 0
+        self._used_models: set[str] = set()
+        self._unloaded_on_exit = False
 
         models_to_open = initial_models or ["llama3.2:1b"]
         for idx, m in enumerate(models_to_open):
             sess = self._create_session_obj(model=m, mode=initial_mode, title=f"Chat {idx + 1}")
             self.sessions[sess.session_id] = sess
             self.session_order.append(sess.session_id)
+            self._used_models.add(m)
         self.active_session_id = self.session_order[0]
 
     def _create_session_obj(
@@ -880,6 +885,18 @@ class HoneTUI(App[None]):
         self._refresh_ollama_models()
         self._render_all()
         self.query_one("#prompt-input", Input).focus()
+
+    def on_unmount(self) -> None:
+        self.unload_all_models()
+
+    def unload_all_models(self) -> None:
+        """Unload any models loaded during this TUI session from Ollama memory."""
+        if self._unloaded_on_exit:
+            return
+        self._unloaded_on_exit = True
+        models = set(self._used_models) | {s.model for s in self.sessions.values()}
+        for model_name in models:
+            self.probe_client.unload_model(model_name)
 
     @work(thread=True)
     def _refresh_ollama_models(self) -> None:
@@ -1156,6 +1173,7 @@ class HoneTUI(App[None]):
                 return
             model_name, mode = choice
             sess = self._create_session_obj(model=model_name, mode=mode)
+            self._used_models.add(model_name)
             self.sessions[sess.session_id] = sess
             self.session_order.append(sess.session_id)
             self.active_session_id = sess.session_id
@@ -1182,6 +1200,7 @@ class HoneTUI(App[None]):
             sess = self.active_session
             sess.model = model_name
             sess.mode = mode
+            self._used_models.add(model_name)
             if sess.entries:
                 sess.entries.append(
                     ChatEntry(role="system", text=f"Updated chat to `{model_name}` in **{MODE_LABELS[mode]}** mode.")
@@ -1293,6 +1312,7 @@ class HoneTUI(App[None]):
         if cmd == "/new":
             model_name = arg or sess.model
             new_sess = self._create_session_obj(model=model_name, mode=sess.mode)
+            self._used_models.add(model_name)
             self.sessions[new_sess.session_id] = new_sess
             self.session_order.append(new_sess.session_id)
             self.active_session_id = new_sess.session_id
@@ -1304,8 +1324,17 @@ class HoneTUI(App[None]):
                 self.action_switch_model()
                 return
             sess.model = arg
+            self._used_models.add(arg)
             sess.entries.append(ChatEntry(role="system", text=f"Switched model to `{arg}`."))
             self._render_all()
+            return
+
+        if cmd == "/unload":
+            target = arg or sess.model
+            ok = self.probe_client.unload_model(target)
+            msg = f"Unloaded `{target}` from Ollama memory." if ok else f"Could not unload `{target}`."
+            sess.entries.append(ChatEntry(role="system", text=msg))
+            self._render_chat()
             return
 
         if cmd == "/models":
@@ -1414,6 +1443,7 @@ class HoneTUI(App[None]):
         sess.busy = True
         run_mode: SessionMode = force_mode or sess.mode
 
+        self._used_models.add(sess.model)
         self._render_all()
         self._run_inference_worker(
             session_id=sess.session_id,
@@ -1493,7 +1523,24 @@ def launch_tui(
     base_url: str = "http://127.0.0.1:11434",
     mode: SessionMode = "hone",
 ) -> int:
-    """Launch the HoneLM multi-session Textual TUI."""
+    """Launch the HoneLM multi-session Textual TUI and unload models on exit."""
     app = HoneTUI(initial_models=models, base_url=base_url, initial_mode=mode)
-    app.run()
+    atexit.register(app.unload_all_models)
+
+    def _handle_sig(_signum: int, _frame: object) -> None:
+        app.unload_all_models()
+        raise SystemExit(0)
+
+    for sig_name in ("SIGINT", "SIGTERM", "SIGBREAK"):
+        sig = getattr(signal, sig_name, None)
+        if sig is not None:
+            try:
+                signal.signal(sig, _handle_sig)
+            except (OSError, ValueError):
+                pass
+
+    try:
+        app.run()
+    finally:
+        app.unload_all_models()
     return 0

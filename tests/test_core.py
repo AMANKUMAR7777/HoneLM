@@ -101,6 +101,7 @@ def test_tui_multi_session_and_commands() -> None:
                 "honelm.tui.OllamaClient.generate",
                 return_value=LLMResponse(text="42", prompt_tokens=12, completion_tokens=6, latency_ms=10.0),
             ),
+            patch("honelm.tui.OllamaClient.unload_model", return_value=True) as mock_unload,
         ):
             app = HoneTUI(initial_models=["llama3.2:1b", "qwen2.5:0.5b"])
             async with app.run_test() as pilot:
@@ -141,5 +142,9 @@ def test_tui_multi_session_and_commands() -> None:
                 await pilot.pause(0.3)
                 assert app.active_session.turn_count == 1
                 assert any(e.role == "assistant" for e in app.active_session.entries)
+
+            # Exiting run_test triggers on_unmount -> unload_all_models for every used model
+            unloaded = {call.args[0] for call in mock_unload.call_args_list}
+            assert unloaded == {"llama3.2:1b", "qwen2.5:0.5b"}
 
     asyncio.run(_run())

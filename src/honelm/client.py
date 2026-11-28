@@ -128,3 +128,26 @@ class OllamaClient:
             return [str(m["name"]) for m in models if "name" in m]
         except (requests.RequestException, ValueError, KeyError):
             return []
+
+    def list_loaded_models(self) -> list[str]:
+        """Return model tags currently loaded in Ollama memory (/api/ps)."""
+        try:
+            r = self._session.get(f"{self.base_url}/api/ps", timeout=5.0)
+            r.raise_for_status()
+            models = r.json().get("models", [])
+            return [str(m["name"]) for m in models if "name" in m]
+        except (requests.RequestException, ValueError, KeyError):
+            return []
+
+    def unload_model(self, model: str | None = None) -> bool:
+        """Unload a model from Ollama memory immediately via keep_alive=0."""
+        target = model or self.model
+        try:
+            r = self._session.post(
+                f"{self.base_url}/api/generate",
+                json={"model": target, "keep_alive": 0},
+                timeout=5.0,
+            )
+            return r.status_code == 200
+        except requests.RequestException:
+            return False
