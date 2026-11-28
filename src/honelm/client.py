@@ -26,6 +26,7 @@ class LLMClient(Protocol):
         prompt: str,
         *,
         system: str | None = None,
+        history: list[dict[str, str]] | None = None,
         temperature: float = 0.0,
         max_tokens: int = 512,
         seed: int | None = None,
@@ -55,6 +56,7 @@ class OllamaClient:
         prompt: str,
         *,
         system: str | None = None,
+        history: list[dict[str, str]] | None = None,
         temperature: float = 0.0,
         max_tokens: int = 512,
         seed: int | None = None,
@@ -64,6 +66,12 @@ class OllamaClient:
         messages: list[dict[str, str]] = []
         if system:
             messages.append({"role": "system", "content": system})
+        if history:
+            for turn in history:
+                role = turn.get("role")
+                content = turn.get("content")
+                if role in ("user", "assistant") and content:
+                    messages.append({"role": role, "content": content})
         messages.append({"role": "user", "content": prompt})
 
         options: dict[str, Any] = {
@@ -110,3 +118,13 @@ class OllamaClient:
             return r.status_code == 200
         except requests.RequestException:
             return False
+
+    def list_models(self) -> list[str]:
+        """Return locally available Ollama model tags, or an empty list if unreachable."""
+        try:
+            r = self._session.get(f"{self.base_url}/api/tags", timeout=5.0)
+            r.raise_for_status()
+            models = r.json().get("models", [])
+            return [str(m["name"]) for m in models if "name" in m]
+        except (requests.RequestException, ValueError, KeyError):
+            return []

@@ -44,19 +44,34 @@ HoneLM routes every query (`src/honelm/router.py`) into a tailored verification 
 # 1. Start Ollama locally with any small model (e.g., llama3.2:1b, qwen2.5:0.5b, qwen2.5:1.5b)
 ollama pull llama3.2:1b
 
-# 2. Install HoneLM
+# 2. Install HoneLM (includes the Textual TUI)
 pip install -e .
 
-# 3. Query via CLI
-honelm "A warehouse has 148 boxes..." --model llama3.2:1b
+# 3. Launch the multi-session TUI (single model or multiple concurrent models!)
+honelm run llama3.2:1b
+honelm run llama3.2:1b qwen3:4b-instruct   # opens two live chat sessions at once
+# or: python -m honelm tui
 
-# 4. Run unit tests
-python -c "import tests.test_core as t; t.test_sandbox_arithmetic_and_assignments(); t.test_sandbox_blocks_unsafe_code(); t.test_router_classifications(); t.test_validators(); t.test_engine_json_repair_flow(); print('OK')"
+# 4. Single-shot CLI query
+honelm ask "A warehouse has 148 boxes..." --model llama3.2:1b
 
-# 5. Reproduce the 80-case A/B benchmark & chart
+# 5. Run unit & TUI tests
+python -c "import tests.test_core as t; t.test_sandbox_arithmetic_and_assignments(); t.test_sandbox_blocks_unsafe_code(); t.test_router_classifications(); t.test_validators(); t.test_engine_json_repair_flow(); t.test_tui_multi_session_and_commands(); print('OK')"
+
+# 6. Reproduce the 80-case A/B benchmark & chart
 python evals/run_benchmark.py --model llama3.2:1b
 python evals/make_report.py
 ```
+
+## Multi-Session TUI
+
+Built with **Textual** + **Rich**, `honelm run <model...>` gives you an interactive terminal workspace with:
+
+- **Concurrent Chat Sessions** (`Ctrl+N`, `Ctrl+Tab`, `Ctrl+W`): run multiple chats across different models or modes in one launch.
+- **Per-Session Mode Switching** (`Ctrl+M`): toggle between **HoneLM Verified**, **Baseline 1-Pass**, and side-by-side **A/B Compare**.
+- **Grounding Context Drawer** (`Ctrl+G`): attach a passage/doc for Grounded QA & hallucination detection.
+- **Live Verification Inspector** (`Ctrl+I`): view `HoneScore` confidence bar, task router classification, checks run, tokens, and latency.
+- **Slash Commands**: `/new [model]`, `/model <name>`, `/models`, `/mode hone|baseline|compare`, `/compare <prompt>`, `/context <text|clear>`, `/rename <title>`, `/export`, `/clear`, `/help`.
 
 ## Project Layout
 

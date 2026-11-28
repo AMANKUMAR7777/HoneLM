@@ -23,6 +23,7 @@ datasets/
 checkpoints/
 outputs/
 logs/
+exports/
 wandb/
 
 # Environment & secrets

@@ -2,14 +2,17 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 from dataclasses import dataclass
+from unittest.mock import patch
 
 from honelm.calibrator import HoneConfig
 from honelm.client import LLMResponse
 from honelm.engine import HoneEngine
 from honelm.router import TaskType, classify_task
 from honelm.sandbox import SafeEvaluator
+from honelm.tui import HoneTUI
 from honelm.validators import extract_final_number, extract_json, quote_in_context, validate_json_schema
 
 
@@ -87,3 +90,49 @@ def test_engine_json_repair_flow() -> None:
     assert res.verification_passed
     assert json.loads(res.answer) == {"name": "alpha", "count": 4}
     assert res.llm_calls == 2
+
+
+def test_tui_multi_session_and_commands() -> None:
+    async def _run() -> None:
+        with (
+            patch("honelm.tui.OllamaClient.health_check", return_value=True),
+            patch("honelm.tui.OllamaClient.list_models", return_value=["llama3.2:1b", "qwen2.5:0.5b"]),
+            patch(
+                "honelm.tui.OllamaClient.generate",
+                return_value=LLMResponse(text="42", prompt_tokens=12, completion_tokens=6, latency_ms=10.0),
+            ),
+        ):
+            app = HoneTUI(initial_models=["llama3.2:1b", "qwen2.5:0.5b"])
+            async with app.run_test() as pilot:
+                await pilot.pause()
+                assert len(app.session_order) == 2
+                assert app.active_session.model == "llama3.2:1b"
+
+                # Cycle mode hone -> baseline -> compare
+                await pilot.press("ctrl+m")
+                assert app.active_session.mode == "baseline"
+                await pilot.press("ctrl+m")
+                assert app.active_session.mode == "compare"
+
+                # Switch session via action
+                app.action_next_session()
+                await pilot.pause()
+                assert app.active_session.model == "qwen2.5:0.5b"
+
+                # Slash commands: /new, /rename, /context
+                app._handle_slash_command("/new llama3.2:1b")
+                assert len(app.session_order) == 3
+                app._handle_slash_command("/rename Math Lab")
+                assert app.active_session.title == "Math Lab"
+                app._handle_slash_command("/context Revenue was $10M.")
+                assert app.active_session.context == "Revenue was $10M."
+
+                # Send a prompt and wait for worker completion
+                inp = app.query_one("#prompt-input")
+                inp.value = "What was the revenue?"
+                await pilot.press("enter")
+                await pilot.pause(0.3)
+                assert app.active_session.turn_count == 1
+                assert any(e.role == "assistant" for e in app.active_session.entries)
+
+    asyncio.run(_run())

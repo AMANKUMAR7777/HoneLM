@@ -38,6 +38,7 @@ class _CallMeter:
         prompt: str,
         *,
         system: str | None = None,
+        history: list[dict[str, str]] | None = None,
         temperature: float = 0.0,
         max_tokens: int = 448,
         seed: int | None = None,
@@ -46,6 +47,7 @@ class _CallMeter:
         resp = self.client.generate(
             prompt,
             system=system,
+            history=history,
             temperature=temperature,
             max_tokens=max_tokens,
             seed=seed,
@@ -73,6 +75,7 @@ class HoneEngine:
         prompt: str,
         *,
         system: str | None = None,
+        history: list[dict[str, str]] | None = None,
         max_tokens: int | None = None,
         format_json: bool = False,
     ) -> HoneResult:
@@ -81,6 +84,7 @@ class HoneEngine:
         resp = self.client.generate(
             prompt,
             system=system,
+            history=history,
             temperature=0.0,
             max_tokens=max_tokens or self.config.max_tokens,
             seed=42,
@@ -107,20 +111,32 @@ class HoneEngine:
         context: str | None = None,
         schema: dict[str, Any] | None = None,
         task_hint: TaskType | str | None = None,
+        history: list[dict[str, str]] | None = None,
     ) -> HoneResult:
         """Run HoneLM's routed verification pipeline on a prompt."""
+        effective_prompt = prompt
+        if history and not context:
+            # Summarize recent turns concisely only when follow-ups reference earlier context
+            recent = history[-4:]
+            if any(
+                re.search(r"\b(it|that|this|them|those|above|previous|earlier)\b", prompt, re.I)
+                for _ in [0]
+            ):
+                hist_txt = "\n".join(f"{t['role'].upper()}: {t['content'][:300]}" for t in recent)
+                effective_prompt = f"Conversation so far:\n{hist_txt}\n\nCurrent question: {prompt}"
+
         task_type = classify_task(prompt, context=context, schema=schema, task_hint=task_hint)
         meter = _CallMeter(self.client)
 
         if task_type == TaskType.MATH_LOGIC:
-            return self._solve_math_logic(prompt, meter)
+            return self._solve_math_logic(effective_prompt, meter)
         if task_type == TaskType.GROUNDED_QA:
             return self._solve_grounded_qa(prompt, context, meter)
         if task_type == TaskType.STRUCTURED_JSON:
-            return self._solve_structured_json(prompt, schema, meter)
+            return self._solve_structured_json(effective_prompt, schema, meter)
         if task_type == TaskType.FACTUAL_HALLUCINATION:
-            return self._solve_factual(prompt, meter)
-        return self._solve_general(prompt, meter)
+            return self._solve_factual(effective_prompt, meter)
+        return self._solve_general(prompt, meter, history=history)
 
     # ------------------------------------------------------------------
     # 1. Math & Logic: Natural CoT Multi-Path + Arithmetic Audit Sandbox
@@ -641,7 +657,13 @@ class HoneEngine:
     # ------------------------------------------------------------------
     # 5. General: Diverse Multi-Path Consensus + Refinement
     # ------------------------------------------------------------------
-    def _solve_general(self, prompt: str, meter: _CallMeter) -> HoneResult:
+    def _solve_general(
+        self,
+        prompt: str,
+        meter: _CallMeter,
+        *,
+        history: list[dict[str, str]] | None = None,
+    ) -> HoneResult:
         checks = ["task:general", "multi_path_consensus"]
         answers: list[str] = []
         for idx in range(self.config.general_paths):
@@ -649,6 +671,7 @@ class HoneEngine:
             r = meter.ask(
                 prompt,
                 system="Be accurate, concise, and avoid guessing unsupported claims.",
+                history=history,
                 temperature=temp,
                 max_tokens=self.config.max_tokens,
                 seed=500 + idx,

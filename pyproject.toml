@@ -10,10 +10,12 @@ readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
     "requests>=2.31.0",
+    "textual>=1.0.0",
 ]
 
 [project.scripts]
 honelm = "honelm.cli:main"
+honelm-tui = "honelm.tui:launch_tui"
 
 [tool.setuptools.packages.find]
 where = ["src"]
