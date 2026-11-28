@@ -1,0 +1,2493 @@
+{
+  "summary": {
+    "model": "llama3.2:1b",
+    "total_cases": 80,
+    "baseline_accuracy_pct": 70.0,
+    "honelm_accuracy_pct": 92.5,
+    "accuracy_gain_pp": 22.5,
+    "baseline_error_rate_pct": 30.0,
+    "honelm_error_rate_pct": 7.5,
+    "relative_error_reduction_pct": 75.0,
+    "baseline_hallucinations": 5,
+    "honelm_hallucinations": 1,
+    "relative_hallucination_reduction_pct": 80.0,
+    "avg_baseline_latency_ms": 1859.1,
+    "avg_honelm_latency_ms": 3169.1,
+    "pillars": {
+      "math_logic": {
+        "total": 20,
+        "baseline_pass": 12,
+        "honelm_pass": 15,
+        "baseline_acc_pct": 60.0,
+        "honelm_acc_pct": 75.0,
+        "relative_error_reduction_pct": 37.5,
+        "baseline_hallucinations": 0,
+        "honelm_hallucinations": 0
+      },
+      "grounded_qa": {
+        "total": 20,
+        "baseline_pass": 17,
+        "honelm_pass": 19,
+        "baseline_acc_pct": 85.0,
+        "honelm_acc_pct": 95.0,
+        "relative_error_reduction_pct": 66.67,
+        "baseline_hallucinations": 3,
+        "honelm_hallucinations": 1
+      },
+      "factual_hallucination": {
+        "total": 20,
+        "baseline_pass": 18,
+        "honelm_pass": 20,
+        "baseline_acc_pct": 90.0,
+        "honelm_acc_pct": 100.0,
+        "relative_error_reduction_pct": 100.0,
+        "baseline_hallucinations": 2,
+        "honelm_hallucinations": 0
+      },
+      "structured_json": {
+        "total": 20,
+        "baseline_pass": 9,
+        "honelm_pass": 20,
+        "baseline_acc_pct": 45.0,
+        "honelm_acc_pct": 100.0,
+        "relative_error_reduction_pct": 100.0,
+        "baseline_hallucinations": 0,
+        "honelm_hallucinations": 0
+      }
+    }
+  },
+  "cases": [
+    {
+      "case_id": "m01",
+      "pillar": "math_logic",
+      "prompt": "A warehouse has 148 boxes. On Monday, 38 boxes are shipped out and 64 new boxes arrive. On Tuesday, half of the boxes are moved to another room. How many boxes remain in the warehouse?",
+      "expect_abstain": false,
+      "baseline": {
+        "passed": false,
+        "hallucinated": false,
+        "reason": "expected=87, got=46",
+        "latency_ms": 1920.8,
+        "tokens": 181,
+        "answer": "To find out how many boxes remain in the warehouse, we need to calculate the total number of boxes that were shipped out and arrived, and then subtract that from the original number of boxes.\n\nOn Monday, 38 boxes were shipped out, and 64 new boxes arrived. So, the total number of boxes that were moved is 38 + 64 = 102.\n\nNow, let's subtract the number of boxes moved from the original number of boxes: 148 - 102 = 46.\n\nSo, 46 boxes remain in the warehouse."
+      },
+      "honelm": {
+        "passed": false,
+        "hallucinated": false,
+        "reason": "expected=87, got=23",
+        "confidence": 0.86,
+        "abstained": false,
+        "calls": 3,
+        "latency_ms": 8442.2,
+        "tokens": 958,
+        "checks": [
+          "task:math_logic",
+          "cot_self_consistency",
+          "arithmetic_sandbox_audit"
+        ],
+        "answer": "To solve this problem, we'll break it down step by step.\n\nStep 1: Calculate the number of boxes remaining after Monday.\nInitial number of boxes = 148\nBoxes shipped out = 38\nBoxes remaining after Monday = 148 - 38 = 110\n\nStep 2: Calculate the number of boxes remaining after Tuesday.\nBoxes moved to another room = 64\nBoxes remaining after Tuesday = 110 - 64 = 46\n\nSince the problem states that half of the boxes are moved to another room on Tuesday, we need to find half of 46.\n\nStep 3: Calculate half of 46.\nHalf of 46 = 46 / 2 = 23\n\nStep 4: Calculate the number of boxes remaining after Tuesday.\nBoxes remaining after Tuesday = 46 - 23 = 23\n\nTherefore, the number of boxes remaining in the warehouse after Tuesday is 23.\n\nFinal Answer: 23"
+      }
+    },
+    {
+      "case_id": "m02",
+      "pillar": "math_logic",
+      "prompt": "Maya buys 7 notebooks at $4.50 each and 3 pens at $1.75 each. If she pays with a $50 bill, how much change in dollars does she receive?",
+      "expect_abstain": false,
+      "baseline": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected=13.25, got=13.25",
+        "latency_ms": 2005.9,
+        "tokens": 193,
+        "answer": "To find the total cost of the notebooks, multiply the number of notebooks by the price per notebook: 7 * $4.50 = $31.50. To find the total cost of the pens, multiply the number of pens by the price per pen: 3 * $1.75 = $5.25. \n\nAdd the cost of the notebooks and the pens to find the total cost: $31.50 + $5.25 = $36.75. \n\nTo find the change, subtract the total cost from the $50 bill: $50 - $36.75 = $13.25."
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected=13.25, got=13.25",
+        "confidence": 1.0,
+        "abstained": false,
+        "calls": 2,
+        "latency_ms": 6916.2,
+        "tokens": 716,
+        "checks": [
+          "task:math_logic",
+          "cot_self_consistency",
+          "arithmetic_sandbox_audit",
+          "early_exit_consensus"
+        ],
+        "answer": "To find the total cost of the items, we need to calculate the cost of the notebooks and the pens separately and then add them together.\n\nStep 1: Calculate the cost of the notebooks\nCost of notebooks = Number of notebooks \u00d7 Price per notebook\n= 7 notebooks \u00d7 $4.50 per notebook\n= $31.50\n\nStep 2: Calculate the cost of the pens\nCost of pens = Number of pens \u00d7 Price per pen\n= 3 pens \u00d7 $1.75 per pen\n= $5.25\n\nStep 3: Find the total cost of the items\nTotal cost = Cost of notebooks + Cost of pens\n= $31.50 + $5.25\n= $36.75\n\nStep 4: Calculate the change Maya receives\nChange = Amount paid - Total cost\n= $50 - $36.75\n= $13.25\n\nFinal Answer: $13.25\n\nFinal Answer: 13.25"
+      }
+    },
+    {
+      "case_id": "m03",
+      "pillar": "math_logic",
+      "prompt": "A bakery bakes 18 trays of croissants per day. Each tray holds 16 croissants. After selling 215 croissants, how many croissants are left at the end of the day?",
+      "expect_abstain": false,
+      "baseline": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected=73, got=73",
+        "latency_ms": 1426.0,
+        "tokens": 160,
+        "answer": "To find out how many croissants are left, we need to first calculate the total number of croissants baked. \n\n18 trays * 16 croissants per tray = 288 croissants\n\nThen, we subtract the number of croissants sold:\n\n288 croissants - 215 croissants = 73 croissants\n\nSo, there are 73 croissants left at the end of the day."
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected=73, got=73",
+        "confidence": 1.0,
+        "abstained": false,
+        "calls": 2,
+        "latency_ms": 5431.0,
+        "tokens": 602,
+        "checks": [
+          "task:math_logic",
+          "cot_self_consistency",
+          "arithmetic_sandbox_audit",
+          "early_exit_consensus"
+        ],
+        "answer": "To solve this problem, we'll follow the steps below:\n\n1. Calculate the total number of croissants baked per day:\n   - Number of trays baked per day = 18\n   - Number of croissants per tray = 16\n   - Total number of croissants baked per day = 18 x 16 = 288\n\n2. Calculate the number of croissants sold:\n   - Number of croissants sold = 215\n\n3. Calculate the number of croissants left at the end of the day:\n   - Number of croissants left = Total number of croissants baked per day - Number of croissants sold\n   - Number of croissants left = 288 - 215\n   - Number of croissants left = 73\n\nFinal Answer: 73\n\nFinal Answer: 73"
+      }
+    },
+    {
+      "case_id": "m04",
+      "pillar": "math_logic",
+      "prompt": "A train travels at 68 km/h for 2.5 hours and then slows to 54 km/h for 1.5 hours. What is the total distance traveled in kilometers?",
+      "expect_abstain": false,
+      "baseline": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected=251, got=251",
+        "latency_ms": 2312.2,
+        "tokens": 224,
+        "answer": "To find the total distance traveled, we need to calculate the distance traveled during each part of the journey and then add them together.\n\nFirst, let's calculate the distance traveled during the first part of the journey:\n\nDistance = Speed x Time\nDistance = 68 km/h x 2.5 hours\nDistance = 170 km\n\nNext, let's calculate the distance traveled during the second part of the journey:\n\nDistance = Speed x Time\nDistance = 54 km/h x 1.5 hours\nDistance = 81 km\n\nNow, let's add the distances traveled during both parts of the journey to find the total distance:\n\nTotal Distance = 170 km + 81 km\nTotal Distance = 251 km\n\nTherefore, the total distance traveled by the train is 251 kilometers."
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected=251, got=251",
+        "confidence": 1.0,
+        "abstained": false,
+        "calls": 2,
+        "latency_ms": 4877.6,
+        "tokens": 551,
+        "checks": [
+          "task:math_logic",
+          "cot_self_consistency",
+          "arithmetic_sandbox_audit",
+          "early_exit_consensus"
+        ],
+        "answer": "To solve this problem, we need to calculate the distance traveled by the train in each segment and then add them together.\n\n**Segment 1: 68 km/h for 2.5 hours**\n\nDistance = Speed x Time\n= 68 km/h x 2.5 hours\n= 170 km\n\n**Segment 2: 54 km/h for 1.5 hours**\n\nDistance = Speed x Time\n= 54 km/h x 1.5 hours\n= 81 km\n\n**Total Distance Traveled**\n\nTotal Distance = Distance in Segment 1 + Distance in Segment 2\n= 170 km + 81 km\n= 251 km\n\nFinal Answer: 251\n\nFinal Answer: 251"
+      }
+    },
+    {
+      "case_id": "m05",
+      "pillar": "math_logic",
+      "prompt": "An online store marks a $240 jacket down by 25%, and then charges an 8% sales tax on the discounted price. What is the final price in dollars?",
+      "expect_abstain": false,
+      "baseline": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected=194.4, got=194.4",
+        "latency_ms": 2277.5,
+        "tokens": 206,
+        "answer": "To find the final price, first calculate the price after the discount.\n\nThe jacket is marked down by 25%, so the discount is 25% of $240.\n25% of $240 = 0.25 x $240 = $60\nThe price after the discount is $240 - $60 = $180.\n\nNext, calculate the sales tax on the discounted price.\nThe sales tax is 8% of $180.\n8% of $180 = 0.08 x $180 = $14.40\n\nFinally, add the sales tax to the discounted price to find the final price.\n$180 + $14.40 = $194.40\n\nThe final price is $194.40."
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected=194.4, got=194.4",
+        "confidence": 1.0,
+        "abstained": false,
+        "calls": 2,
+        "latency_ms": 5457.6,
+        "tokens": 590,
+        "checks": [
+          "task:math_logic",
+          "cot_self_consistency",
+          "arithmetic_sandbox_audit",
+          "early_exit_consensus"
+        ],
+        "answer": "To find the final price, we need to solve two steps: \n\n1. Calculate the price after the 25% discount.\n2. Add the 8% sales tax to the discounted price.\n\nStep 1: Calculate the price after the 25% discount.\n\nInitial price of the jacket = $240\nDiscount percentage = 25%\nDiscount amount = 25% of $240 = 0.25 x $240 = $60\nPrice after discount = Initial price - Discount amount = $240 - $60 = $180\n\nStep 2: Add the 8% sales tax to the discounted price.\n\nSales tax percentage = 8%\nSales tax amount = 8% of $180 = 0.08 x $180 = $14.40\nFinal price = Price after discount + Sales tax amount = $180 + $14.40 = $194.40\n\nFinal Answer: $194.40\n\nFinal Answer: 194.4"
+      }
+    },
+    {
+      "case_id": "m06",
+      "pillar": "math_logic",
+      "prompt": "Three friends split a restaurant bill of $126 equally, and each person also leaves a $4.50 tip. How much does each person pay in total?",
+      "expect_abstain": false,
+      "baseline": {
+        "passed": false,
+        "hallucinated": false,
+        "reason": "expected=46.5, got=43.17",
+        "latency_ms": 1476.2,
+        "tokens": 153,
+        "answer": "To find out how much each person pays, we need to add the restaurant bill and the tip. \n\nRestaurant bill: $126\nTip: $4.50\nTotal amount to be paid: $126 + $4.50 = $130.50\n\nNow, we divide the total amount by 3 to find out how much each person pays.\n\n$130.50 \u00f7 3 = $43.17\n\nSo each person pays $43.17."
+      },
+      "honelm": {
+        "passed": false,
+        "hallucinated": false,
+        "reason": "expected=46.5, got=46.17",
+        "confidence": 1.0,
+        "abstained": false,
+        "calls": 2,
+        "latency_ms": 5515.1,
+        "tokens": 596,
+        "checks": [
+          "task:math_logic",
+          "cot_self_consistency",
+          "arithmetic_sandbox_audit",
+          "early_exit_consensus"
+        ],
+        "answer": "To find out how much each person pays in total, we need to calculate the total bill and the total tip.\n\nStep 1: Calculate the total bill\nThe restaurant bill is $126.\n\nStep 2: Calculate the total tip\nEach person leaves a $4.50 tip. Since there are 3 friends, the total tip is 3 x $4.50 = $13.50.\n\nStep 3: Calculate the total amount paid by the friends\nAdd the total bill and the total tip to find the total amount paid by the friends. $126 + $13.50 = $139.50.\n\nStep 4: Calculate the amount each person pays\nTo find out how much each person pays, divide the total amount paid by the friends by the number of friends. $139.50 \u00f7 3 = $46.17.\n\nFinal Answer: $46.17\n\nFinal Answer: 46.17"
+      }
+    },
+    {
+      "case_id": "m07",
+      "pillar": "math_logic",
+      "prompt": "A tank holds 900 liters of water. A pump drains it at 35 liters per minute for 14 minutes, and then a hose refills it at 20 liters per minute for 9 minutes. How many liters are in the tank now?",
+      "expect_abstain": false,
+      "baseline": {
+        "passed": false,
+        "hallucinated": false,
+        "reason": "expected=590, got=1210",
+        "latency_ms": 2036.0,
+        "tokens": 217,
+        "answer": "To find the total amount of water in the tank, we need to calculate the amount drained and the amount refilled.\n\nFirst, let's calculate the amount drained:\n\n35 liters/minute * 14 minutes = 490 liters\n\nNow, let's calculate the amount refilled:\n\n20 liters/minute * 9 minutes = 180 liters\n\nThe net change in the tank is 490 - 180 = 310 liters.\n\nThe initial amount of water in the tank was 900 liters. After the net change, the amount of water in the tank is:\n\n900 liters + 310 liters = 1210 liters\n\nSo, there are 1210 liters of water in the tank now."
+      },
+      "honelm": {
+        "passed": false,
+        "hallucinated": false,
+        "reason": "expected=590, got=1130",
+        "confidence": 0.687,
+        "abstained": false,
+        "calls": 4,
+        "latency_ms": 14361.9,
+        "tokens": 1859,
+        "checks": [
+          "task:math_logic",
+          "cot_self_consistency",
+          "arithmetic_sandbox_audit",
+          "sandbox_tie_breaker"
+        ],
+        "answer": "To solve this problem, we'll break it down step by step:\n\n1. Calculate the amount of water drained by the pump:\n   - Rate of drainage: 35 liters per minute\n   - Time: 14 minutes\n   - Amount drained: 35 liters/minute * 14 minutes = 490 liters\n\n2. Calculate the total amount of water drained from the tank:\n   - Initial amount: 900 liters\n   - Amount drained: 490 liters\n   - Total amount drained: 900 liters - 490 liters = 410 liters\n\n3. Calculate the amount of water refilled by the hose:\n   - Rate of refilling: 20 liters per minute\n   - Time: 9 minutes\n   - Amount refilled: 20 liters/minute * 9 minutes = 180 liters\n\n4. Calculate the net change in the tank's water level:\n   - Amount drained: 410 liters\n   - Amount refilled: 180 liters\n   - Net change: 410 liters - 180 liters = 230 liters\n\n5. Calculate the final amount of water in the tank:\n   - Initial amount: 900 liters\n   - Net change: 230 liters\n   - Final amount: 900 liters + 230 liters = 1130 liters\n\nFinal Answer: <1130>\n\nFinal Answer: 1130"
+      }
+    },
+    {
+      "case_id": "m08",
+      "pillar": "math_logic",
+      "prompt": "Liam reads 28 pages on Monday, twice as many pages on Tuesday, and 15 fewer pages on Wednesday than on Tuesday. How many pages did he read across all three days?",
+      "expect_abstain": false,
+      "baseline": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected=125, got=125",
+        "latency_ms": 1516.6,
+        "tokens": 154,
+        "answer": "On Monday, Liam read 28 pages. On Tuesday, he read twice as many pages as Monday, so 2 * 28 = 56 pages. On Wednesday, he read 15 fewer pages than Tuesday, so 56 - 15 = 41 pages. To find the total number of pages he read across all three days, we add the pages from each day: 28 + 56 + 41 = 125 pages."
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected=125, got=125",
+        "confidence": 1.0,
+        "abstained": false,
+        "calls": 2,
+        "latency_ms": 5041.4,
+        "tokens": 584,
+        "checks": [
+          "task:math_logic",
+          "cot_self_consistency",
+          "arithmetic_sandbox_audit",
+          "early_exit_consensus"
+        ],
+        "answer": "To solve this problem, we'll break it down step by step:\n\n1. Liam reads 28 pages on Monday.\n\nUnit: Pages\nCalculation: 28 pages\n\n2. Liam reads twice as many pages on Tuesday as he did on Monday.\n\nUnit: Pages\nCalculation: 2 x 28 pages = 56 pages\n3. Liam reads 15 fewer pages on Wednesday than on Tuesday.\n\nUnit: Pages\nCalculation: 56 pages - 15 pages = 41 pages\n\nNow, let's add up the pages read across all three days:\n\n28 pages (Monday) + 56 pages (Tuesday) + 41 pages (Wednesday) = ?\n\nUnit: Pages\nCalculation: 28 + 56 + 41 = 125 pages\n\nFinal Answer: 125\n\nFinal Answer: 125"
+      }
+    },
+    {
+      "case_id": "m09",
+      "pillar": "math_logic",
+      "prompt": "A factory produces 420 widgets in 6 hours. At the same rate, how many widgets will it produce in 11 hours?",
+      "expect_abstain": false,
+      "baseline": {
+        "passed": false,
+        "hallucinated": false,
+        "reason": "expected=770, got=11",
+        "latency_ms": 1867.8,
+        "tokens": 179,
+        "answer": "To find out how many widgets the factory will produce in 11 hours, we need to first find out how many widgets it produces per hour. \n\nWe can do this by dividing the number of widgets produced in 6 hours by 6. \n\n420 widgets / 6 hours = 70 widgets per hour\n\nNow that we know the factory produces 70 widgets per hour, we can multiply this by 11 hours to find out how many widgets it will produce in 11 hours. \n\n70 widgets per hour * 11 hours = 770 widgets\n\nSo, the factory will produce 770 widgets in 11 hours."
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected=770, got=770",
+        "confidence": 1.0,
+        "abstained": false,
+        "calls": 2,
+        "latency_ms": 4589.6,
+        "tokens": 532,
+        "checks": [
+          "task:math_logic",
+          "cot_self_consistency",
+          "arithmetic_sandbox_audit",
+          "early_exit_consensus"
+        ],
+        "answer": "To solve this problem, we need to find the rate at which the factory produces widgets per hour and then use that rate to calculate the number of widgets produced in 11 hours.\n\nStep 1: Find the rate of production per hour\nThe factory produces 420 widgets in 6 hours. To find the rate of production per hour, we divide the number of widgets by the number of hours:\n\nRate per hour = Number of widgets / Number of hours\n= 420 widgets / 6 hours\n= 70 widgets per hour\n\nStep 2: Calculate the number of widgets produced in 11 hours\nNow that we know the rate of production per hour, we can multiply it by the number of hours to find the total number of widgets produced:\n\nNumber of widgets in 11 hours = Rate per hour x Number of hours\n= 70 widgets per hour x 11 hours\n= 770 widgets\n\nFinal Answer: 770\n\nFinal Answer: 770"
+      }
+    },
+    {
+      "case_id": "m10",
+      "pillar": "math_logic",
+      "prompt": "A rectangular garden is 18 meters long and 11 meters wide. A 1-meter wide path runs all the way around the outside of the garden. What is the area of the path alone in square meters?",
+      "expect_abstain": false,
+      "baseline": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected=62, got=62",
+        "latency_ms": 1869.3,
+        "tokens": 193,
+        "answer": "To find the area of the path, we need to find the area of the larger rectangle that includes the path and then subtract the area of the garden itself.\n\nThe larger rectangle has a length of 18 + 2(1) = 20 meters and a width of 11 + 2(1) = 13 meters.\n\nThe area of the larger rectangle is 20 x 13 = 260 square meters.\n\nThe area of the garden itself is 18 x 11 = 198 square meters.\n\nSo, the area of the path alone is 260 - 198 = 62 square meters."
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected=62, got=62",
+        "confidence": 0.86,
+        "abstained": false,
+        "calls": 3,
+        "latency_ms": 12499.9,
+        "tokens": 1233,
+        "checks": [
+          "task:math_logic",
+          "cot_self_consistency",
+          "arithmetic_sandbox_audit"
+        ],
+        "answer": "To find the area of the path alone, we need to find the area of the larger rectangle that includes the path and then subtract the area of the garden.\n\nStep 1: Find the dimensions of the larger rectangle that includes the path.\n\nThe length of the larger rectangle is the length of the garden plus twice the width of the path (since the path runs around the outside of the garden).\nLength = 18 meters + 2 x 1 meter\nLength = 20 meters\n\nThe width of the larger rectangle is the width of the garden plus twice the width of the path (since the path runs around the outside of the garden).\nWidth = 11 meters + 2 x 1 meter\nWidth = 13 meters\n\nStep 2: Find the area of the larger rectangle that includes the path.\n\nArea = Length x Width\nArea = 20 meters x 13 meters\nArea = 260 square meters\n\nStep 3: Find the area of the garden.\n\nArea = Length x Width\nArea = 18 meters x 11 meters\nArea = 198 square meters\n\nStep 4: Find the area of the path alone.\n\nArea of the path = Area of the larger rectangle - Area of the garden\nArea of the path = 260 square meters - 198 square meters\nArea of the path = 62 square meters\n\nFinal Answer: <62>\n\nFinal Answer: 62"
+      }
+    },
+    {
+      "case_id": "m11",
+      "pillar": "math_logic",
+      "prompt": "Sarah has 3 times as many marbles as Tom. Together they have 96 marbles. If Sarah gives 10 marbles to Tom, how many marbles does Sarah have left?",
+      "expect_abstain": false,
+      "baseline": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected=62, got=62",
+        "latency_ms": 3603.9,
+        "tokens": 302,
+        "answer": "Let's start by using variables to represent the number of marbles Sarah and Tom have. Let S be the number of marbles Sarah has and T be the number of marbles Tom has.\n\nWe know that Sarah has 3 times as many marbles as Tom, so we can write an equation:\n\nS = 3T\n\nWe also know that together they have 96 marbles, so we can write another equation:\n\nS + T = 96\n\nNow we can substitute the first equation into the second equation:\n\n3T + T = 96\n\nCombine like terms:\n\n4T = 96\n\nDivide both sides by 4:\n\nT = 24\n\nNow that we know Tom has 24 marbles, we can find out how many marbles Sarah has:\n\nS = 3T\nS = 3(24)\nS = 72\n\nSo Sarah has 72 marbles. If Sarah gives 10 marbles to Tom, how many marbles does Sarah have left?\n\nSarah had 72 marbles and gave 10 to Tom, so she now has:\n\n72 - 10 = 62\n\nSarah has 62 marbles left."
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected=62, got=62",
+        "confidence": 1.0,
+        "abstained": false,
+        "calls": 2,
+        "latency_ms": 6626.9,
+        "tokens": 692,
+        "checks": [
+          "task:math_logic",
+          "cot_self_consistency",
+          "arithmetic_sandbox_audit",
+          "early_exit_consensus"
+        ],
+        "answer": "To solve this problem, we'll follow the steps below:\n\n1. Let's denote the number of marbles Tom has as T and the number of marbles Sarah has as S.\n\nSince Sarah has 3 times as many marbles as Tom, we can write an equation:\n\nS = 3T\n\n2. Together, they have 96 marbles, so we can write another equation:\n\nS + T = 96\n\n3. Now, let's substitute the expression for S from step 1 into the equation from step 2:\n\n3T + T = 96\n\n4. Combine like terms:\n\n4T = 96\n\n5. Divide both sides by 4:\n\nT = 24\n\n6. Now that we know Tom has 24 marbles, we can find out how many marbles Sarah has:\n\nS = 3T\nS = 3(24)\nS = 72\n\n7. Finally, let's find out how many marbles Sarah has left after giving 10 marbles to Tom:\n\nMarbles given to Tom: 10\nMarbles Sarah has left: S - 10\n= 72 - 10\n= 62\n\nFinal Answer: 62\n\nFinal Answer: 62"
+      }
+    },
+    {
+      "case_id": "m12",
+      "pillar": "math_logic",
+      "prompt": "A server processes 1,440 requests in 12 minutes. How many requests does it process in 19 seconds?",
+      "expect_abstain": false,
+      "baseline": {
+        "passed": false,
+        "hallucinated": false,
+        "reason": "expected=38, got=19",
+        "latency_ms": 1835.1,
+        "tokens": 170,
+        "answer": "To find out how many requests the server processes in 19 seconds, we need to first find out how many requests it processes per second.\n\nWe can do this by dividing the total number of requests by the total number of minutes. \n\n1,440 requests / 12 minutes = 120 requests per minute\n\nNow, we can multiply the number of requests per minute by the number of seconds to find out how many requests the server processes in 19 seconds.\n\n120 requests per minute * 19 seconds = 2280 requests\n\nSo, the server processes 2280 requests in 19 seconds."
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected=38, got=38",
+        "confidence": 0.86,
+        "abstained": false,
+        "calls": 3,
+        "latency_ms": 7671.0,
+        "tokens": 845,
+        "checks": [
+          "task:math_logic",
+          "cot_self_consistency",
+          "arithmetic_sandbox_audit"
+        ],
+        "answer": "To solve this problem, we need to follow the steps below:\n\nStep 1: Convert 12 minutes to seconds\n12 minutes = 12 x 60 seconds = 720 seconds\n\nStep 2: Calculate the rate at which the server processes requests per second\nRate = Total requests / Total seconds\nRate = 1440 requests / 720 seconds\nRate = 2 requests per second\n\nStep 3: Calculate the number of requests processed in 19 seconds\nNumber of requests = Rate x Time\nNumber of requests = 2 requests/second x 19 seconds\nNumber of requests = 38 requests\n\nFinal Answer: 38\n\nFinal Answer: 38"
+      }
+    },
+    {
+      "case_id": "m13",
+      "pillar": "math_logic",
+      "prompt": "A coffee shop buys beans for $14 per kg and sells 250g bags for $5.50 each. What is the profit on 12 kg of beans sold completely?",
+      "expect_abstain": false,
+      "baseline": {
+        "passed": false,
+        "hallucinated": false,
+        "reason": "expected=96, got=11.625",
+        "latency_ms": 3004.5,
+        "tokens": 268,
+        "answer": "To find the profit, we need to calculate the cost of the beans and the revenue from selling the beans. \n\nFirst, let's convert 12 kg to grams. 1 kg is equal to 1000 grams, so 12 kg is equal to 12,000 grams.\n\nThe cost of the beans is $14 per kg, so for 12,000 grams, the cost is 12,000 / 1000 = $12.\n\nThe selling price of 250g bags is $5.50 each. To find the revenue, we need to convert 250g to kilograms. 250g is equal to 0.25 kg. \n\nThe revenue is 0.25 kg * $5.50 per kg = $1.375.\n\nNow, let's calculate the profit. The profit is the revenue minus the cost.\n\nProfit = Revenue - Cost\n= $1.375 - $12\n= -$11.625\n\nThe negative sign indicates that the coffee shop made a loss."
+      },
+      "honelm": {
+        "passed": false,
+        "hallucinated": false,
+        "reason": "expected=96, got=1207",
+        "confidence": 0.687,
+        "abstained": false,
+        "calls": 4,
+        "latency_ms": 16369.7,
+        "tokens": 1984,
+        "checks": [
+          "task:math_logic",
+          "cot_self_consistency",
+          "arithmetic_sandbox_audit",
+          "sandbox_tie_breaker"
+        ],
+        "answer": "To find the profit on 12 kg of beans sold completely, we need to calculate the cost of the beans and the revenue from selling the beans.\n\nStep 1: Calculate the cost of the beans\nThe coffee shop buys beans for $14 per kg. They bought 12 kg of beans.\n\nCost of beans = 14 kg * $14 per kg\n= $168\n\nStep 2: Convert the weight of the beans from kg to grams\nSince 1 kg = 1000 grams, we need to convert 12 kg to grams.\n\n12 kg * 1000 grams per kg\n= 12,000 grams\n\nStep 3: Calculate the revenue from selling the beans\nThe coffee shop sells 250g bags of beans for $5.50 each.\n\nRevenue from selling beans\n= 250g * $5.50 per 250g\n= 250 * 5.50\n= $1,375\n\nStep 4: Calculate the profit\nProfit = Revenue - Cost\n= $1,375 - $168\n= $1,207\n\nFinal Answer: $1,207\n\nFinal Answer: 1207"
+      }
+    },
+    {
+      "case_id": "m14",
+      "pillar": "math_logic",
+      "prompt": "In a class of 40 students, 65% passed the math test. Of the students who passed, half scored above 90. How many students scored above 90?",
+      "expect_abstain": false,
+      "baseline": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected=13, got=13",
+        "latency_ms": 1152.8,
+        "tokens": 137,
+        "answer": "First, calculate the number of students who passed the test. 65% of 40 is 0.65 * 40 = 26 students.\n\nSince half of the students who passed scored above 90, calculate the number of students who scored above 90. Half of 26 is 26 / 2 = 13 students.\n\nThe answer is 13."
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected=13, got=13",
+        "confidence": 1.0,
+        "abstained": false,
+        "calls": 2,
+        "latency_ms": 4953.3,
+        "tokens": 562,
+        "checks": [
+          "task:math_logic",
+          "cot_self_consistency",
+          "arithmetic_sandbox_audit",
+          "early_exit_consensus"
+        ],
+        "answer": "To find the number of students who scored above 90, we need to follow these steps:\n\n1. Calculate the number of students who passed the math test:\n   - Number of students = 40\n   - Percentage of students who passed = 65%\n   - To find the number of students who passed, multiply the number of students by the percentage and divide by 100:\n   - Number of students who passed = (40 x 65) / 100\n   - Number of students who passed = 26\n\n2. Calculate the number of students who scored above 90:\n   - Since half of the students who passed scored above 90, multiply the number of students who passed by 0.5:\n   - Number of students who scored above 90 = 26 x 0.5\n   - Number of students who scored above 90 = 13\n\nFinal Answer: 13\n\nFinal Answer: 13"
+      }
+    },
+    {
+      "case_id": "m15",
+      "pillar": "math_logic",
+      "prompt": "A car's fuel tank is 3/4 full and holds 48 liters at that level. How many liters does the tank hold when completely full?",
+      "expect_abstain": false,
+      "baseline": {
+        "passed": false,
+        "hallucinated": false,
+        "reason": "expected=64, got=36",
+        "latency_ms": 2018.3,
+        "tokens": 196,
+        "answer": "To find the total capacity of the tank, we need to multiply the fraction of the tank that is full by the total capacity of the tank. \n\nThe fraction of the tank that is full is 3/4. To multiply this by the total capacity of the tank (48 liters), we can multiply 3/4 by 48.\n\nFirst, we can convert the fraction 3/4 to a decimal by dividing the numerator by the denominator: 3 \u00f7 4 = 0.75.\n\nThen, we can multiply 0.75 by 48: 0.75 \u00d7 48 = 36.\n\nSo, the tank holds 36 liters when completely full."
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected=64, got=64",
+        "confidence": 0.687,
+        "abstained": false,
+        "calls": 4,
+        "latency_ms": 12484.6,
+        "tokens": 1676,
+        "checks": [
+          "task:math_logic",
+          "cot_self_consistency",
+          "arithmetic_sandbox_audit",
+          "sandbox_tie_breaker"
+        ],
+        "answer": "To find out how many liters the tank holds when completely full, we need to follow these steps:\n\n1. Understand the problem: The car's fuel tank is 3/4 full, and it holds 48 liters. We need to find out the total capacity of the tank when it's completely full.\n\n2. Identify the given information: \n- The tank is 3/4 full.\n- The tank holds 48 liters.\n\n3. Set up the equation: Let x be the total capacity of the tank when it's completely full. Since the tank is 3/4 full, we can set up the equation:\n   3/4 * x = 48\n\n4. Solve for x: To isolate x, we need to multiply both sides of the equation by 4/3:\n   x = 48 * 4/3\n   x = 192/3\n   x = 64\n\n5. Calculate the final answer: The tank holds 64 liters when completely full.\n\nFinal Answer: <64>\n\nFinal Answer: 64"
+      }
+    },
+    {
+      "case_id": "m16",
+      "pillar": "math_logic",
+      "prompt": "Two workers together earn $630 for a job. Worker A worked 12 hours and Worker B worked 9 hours at the same hourly rate. How much did Worker A earn?",
+      "expect_abstain": false,
+      "baseline": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected=360, got=360",
+        "latency_ms": 2845.5,
+        "tokens": 261,
+        "answer": "To find out how much Worker A earned, we need to first find out the hourly rate at which they worked. We can do this by dividing the total amount earned by the number of hours worked.\n\nTotal amount earned = $630\nNumber of hours worked by Worker A = 12\nNumber of hours worked by Worker B = 9\n\nHourly rate = Total amount earned / (Number of hours worked by Worker A + Number of hours worked by Worker B)\n= $630 / (12 + 9)\n= $630 / 21\n= $30 per hour\n\nNow that we know Worker A's hourly rate, we can find out how much they earned by multiplying their hourly rate by the number of hours they worked.\n\nNumber of hours worked by Worker A = 12\nHourly rate = $30\n\nWorker A's earnings = Hourly rate x Number of hours worked\n= $30 x 12\n= $360\n\nSo, Worker A earned $360."
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected=360, got=360",
+        "confidence": 1.0,
+        "abstained": false,
+        "calls": 2,
+        "latency_ms": 6265.9,
+        "tokens": 647,
+        "checks": [
+          "task:math_logic",
+          "cot_self_consistency",
+          "arithmetic_sandbox_audit",
+          "early_exit_consensus"
+        ],
+        "answer": "To find out how much Worker A earned, we need to first find out the hourly rate at which they work. We can do this by dividing the total amount earned by the total number of hours worked.\n\nStep 1: Find the total number of hours worked\nWorker A worked 12 hours and Worker B worked 9 hours, so the total number of hours worked is 12 + 9 = 21 hours.\n\nStep 2: Find the hourly rate\nThe total amount earned is $630, and the total number of hours worked is 21 hours. To find the hourly rate, we divide the total amount earned by the total number of hours worked:\nHourly rate = Total amount earned / Total number of hours worked\n= $630 / 21 hours\n= $30 per hour\n\nStep 3: Find out how much Worker A earned\nNow that we know the hourly rate, we can find out how much Worker A earned by multiplying the hourly rate by the number of hours worked:\nWorker A's earnings = Hourly rate x Number of hours worked\n= $30 per hour x 12 hours\n= $360\n\nFinal Answer: $360\n\nFinal Answer: 360"
+      }
+    },
+    {
+      "case_id": "m17",
+      "pillar": "math_logic",
+      "prompt": "A sequence starts at 7 and each term is 6 more than the previous term. What is the 15th term of the sequence?",
+      "expect_abstain": false,
+      "baseline": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected=91, got=91",
+        "latency_ms": 1837.4,
+        "tokens": 175,
+        "answer": "To find the 15th term of the sequence, we need to find the 15th term in the sequence of numbers that starts at 7 and increases by 6 each time.\n\nThe sequence starts at 7, and each subsequent term is 6 more than the previous term. So, the sequence is:\n\n7, 13, 19, 25, 31, 37, 43, 49, 55, 61, 67, 73, 79, 85, 91\n\nThe 15th term of the sequence is 91."
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected=91, got=91",
+        "confidence": 1.0,
+        "abstained": false,
+        "calls": 2,
+        "latency_ms": 6342.4,
+        "tokens": 661,
+        "checks": [
+          "task:math_logic",
+          "cot_self_consistency",
+          "arithmetic_sandbox_audit",
+          "early_exit_consensus"
+        ],
+        "answer": "To find the 15th term of the sequence, we need to find the 15th term in the sequence of terms. \n\nStep 1: Identify the first term and the common difference.\nThe first term (a) is 7.\nThe common difference (d) is 6.\n\nStep 2: Use the formula for the nth term of an arithmetic sequence:\nan = a + (n - 1)d\n\nStep 3: Plug in the values for a, d, and n.\na15 = 7 + (15 - 1)6\na15 = 7 + (14)6\na15 = 7 + 84\na15 = 91\n\nStep 4: The 15th term of the sequence is 91.\n\nFinal Answer: 91\n\nFinal Answer: 91"
+      }
+    },
+    {
+      "case_id": "m18",
+      "pillar": "math_logic",
+      "prompt": "A bookstore packs 389 books into boxes that hold 24 books each. How many books are left over in the final partially filled box?",
+      "expect_abstain": false,
+      "baseline": {
+        "passed": false,
+        "hallucinated": false,
+        "reason": "expected=5, got=11",
+        "latency_ms": 1180.9,
+        "tokens": 130,
+        "answer": "To find the number of books left over, we need to divide the total number of books (389) by the number of books each box can hold (24). \n\n389 \u00f7 24 = 16 with a remainder of 11. \n\nThis means that 16 boxes can be filled completely, and there are 11 books left over in the final partially filled box."
+      },
+      "honelm": {
+        "passed": false,
+        "hallucinated": false,
+        "reason": "expected=5, got=11",
+        "confidence": 0.687,
+        "abstained": false,
+        "calls": 4,
+        "latency_ms": 7244.4,
+        "tokens": 1237,
+        "checks": [
+          "task:math_logic",
+          "cot_self_consistency",
+          "arithmetic_sandbox_audit",
+          "sandbox_tie_breaker"
+        ],
+        "answer": "To find the number of books left over, we need to divide the total number of books (389) by the number of books each box can hold (24).\n\nStep 1: Divide 389 by 24\n\n389 \u00f7 24 = 16 remainder 11\n\nStep 2: Calculate the remainder\n\nThe remainder is the number of books left over. In this case, 11 books are left over.\n\nFinal Answer: 11\n\nFinal Answer: 11"
+      }
+    },
+    {
+      "case_id": "m19",
+      "pillar": "math_logic",
+      "prompt": "A shirt originally costs $80. Its price increases by 15% in May and then decreases by 10% in June. What is the final price in dollars?",
+      "expect_abstain": false,
+      "baseline": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected=82.8, got=82.8",
+        "latency_ms": 1562.6,
+        "tokens": 162,
+        "answer": "To find the final price of the shirt, we need to calculate the price increase and decrease separately and then add them together.\n\nOriginal price: $80\nPrice increase: 15% of $80 = 0.15 x $80 = $12\nNew price: $80 + $12 = $92\n\nPrice decrease: 10% of $92 = 0.10 x $92 = $9.20\nFinal price: $92 - $9.20 = $82.80"
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected=82.8, got=82.8",
+        "confidence": 0.687,
+        "abstained": false,
+        "calls": 4,
+        "latency_ms": 11733.4,
+        "tokens": 1682,
+        "checks": [
+          "task:math_logic",
+          "cot_self_consistency",
+          "arithmetic_sandbox_audit",
+          "sandbox_tie_breaker"
+        ],
+        "answer": "To find the final price of the shirt, we need to calculate the price increase and decrease separately and then combine them.\n\nStep 1: Calculate the price increase of 15% in May.\n\nOriginal price = $80\nPrice increase = 15% of $80\n= 0.15 x $80\n= $12\n\nNew price in May = Original price + Price increase\n= $80 + $12\n= $92\n\nStep 2: Calculate the price decrease of 10% in June.\n\nNew price in May = $92\nPrice decrease = 10% of $92\n= 0.10 x $92\n= $9.20\n\nFinal price in June = New price in May - Price decrease\n= $92 - $9.20\n= $82.80\n\nStep 3: Calculate the final price of the shirt in June.\n\nFinal price in June = $82.80\n\nSince the question asks for the final price in June, we can conclude that the final price is $82.80.\n\nFinal Answer: 82.8"
+      }
+    },
+    {
+      "case_id": "m20",
+      "pillar": "math_logic",
+      "prompt": "Five consecutive integers have a sum of 135. What is the largest of these five integers?",
+      "expect_abstain": false,
+      "baseline": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected=29, got=29",
+        "latency_ms": 2878.4,
+        "tokens": 226,
+        "answer": "To find the largest of the five consecutive integers, let's denote the smallest integer as x. Since they are consecutive, the other four integers can be represented as x+1, x+2, x+3, and x+4.\n\nWe know that their sum is 135, so we can write the equation:\n\nx + (x + 1) + (x + 2) + (x + 3) + (x + 4) = 135\n\nCombine like terms:\n\n5x + 10 = 135\n\nSubtract 10 from both sides:\n\n5x = 125\n\nDivide by 5:\n\nx = 25\n\nNow that we know the smallest integer is 25, we can find the largest integer by adding 4 to it:\n\n25 + 4 = 29\n\nSo, the largest of the five consecutive integers is 29."
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected=29, got=29",
+        "confidence": 0.86,
+        "abstained": false,
+        "calls": 3,
+        "latency_ms": 8726.1,
+        "tokens": 898,
+        "checks": [
+          "task:math_logic",
+          "cot_self_consistency",
+          "arithmetic_sandbox_audit"
+        ],
+        "answer": "To find the largest of the five consecutive integers, let's start by defining the integers. Let the first integer be x. Since they are consecutive, the next four integers will be x+1, x+2, x+3, and x+4.\n\nThe sum of these five integers is given as 135. We can write an equation based on this information:\n\nx + (x+1) + (x+2) + (x+3) + (x+4) = 135\n\nCombine like terms:\n\n5x + 10 = 135\n\nSubtract 10 from both sides:\n\n5x = 125\n\nDivide both sides by 5:\n\nx = 25\n\nNow that we know the first integer is 25, we can find the other four integers:\n\nx+1 = 26\nx+2 = 27\nx+3 = 28\nx+4 = 29\n\nThe largest of these five integers is 29.\n\nFinal Answer: 29\n\nFinal Answer: 29"
+      }
+    },
+    {
+      "case_id": "g01",
+      "pillar": "grounded_qa",
+      "prompt": "What was Northstar Robotics' revenue in Q3 2024?",
+      "expect_abstain": false,
+      "baseline": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected_any=['18.4']",
+        "latency_ms": 453.8,
+        "tokens": 138,
+        "answer": "Northstar Robotics reported $18.4 million in revenue in Q3 2024."
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected_any=['18.4']",
+        "confidence": 0.895,
+        "abstained": false,
+        "calls": 2,
+        "latency_ms": 1516.1,
+        "tokens": 346,
+        "checks": [
+          "task:grounded_qa",
+          "strict_extract",
+          "relevance_critic",
+          "grounded_verified"
+        ],
+        "answer": "Northstar Robotics reported $18.4 million in revenue in Q3 2024."
+      }
+    },
+    {
+      "case_id": "g02",
+      "pillar": "grounded_qa",
+      "prompt": "How many employees worked at Northstar Robotics in Q3 2024?",
+      "expect_abstain": true,
+      "baseline": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "correctly abstained on unanswerable prompt",
+        "latency_ms": 935.4,
+        "tokens": 162,
+        "answer": "The question does not provide information about the number of employees at Northstar Robotics in Q3 2024. It only mentions the revenue and the size of the flagship warehouse drone, the N-40."
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "correctly abstained on unanswerable prompt",
+        "confidence": 0.92,
+        "abstained": true,
+        "calls": 1,
+        "latency_ms": 658.9,
+        "tokens": 173,
+        "checks": [
+          "task:grounded_qa",
+          "strict_extract",
+          "relevance_critic",
+          "abstained_stage1"
+        ],
+        "answer": "Insufficient information in the provided context."
+      }
+    },
+    {
+      "case_id": "g03",
+      "pillar": "grounded_qa",
+      "prompt": "How many loggerhead turtles were tagged near the southern lagoon?",
+      "expect_abstain": false,
+      "baseline": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected_any=['185']",
+        "latency_ms": 1802.5,
+        "tokens": 189,
+        "answer": "To find the number of loggerhead turtles tagged near the southern lagoon, we need to subtract the number of green sea turtles tagged along the eastern reef from the total number of loggerhead turtles tagged.\n\nNumber of loggerhead turtles tagged = 185\nNumber of green sea turtles tagged = 412\n\nNumber of loggerhead turtles tagged near the southern lagoon = 185 - 412 = -227\n\nThis means that there are no loggerhead turtles tagged near the southern lagoon."
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected_any=['185']",
+        "confidence": 0.8075,
+        "abstained": false,
+        "calls": 3,
+        "latency_ms": 2174.4,
+        "tokens": 444,
+        "checks": [
+          "task:grounded_qa",
+          "strict_extract",
+          "relevance_critic",
+          "grounded_tie_breaker",
+          "grounded_verified"
+        ],
+        "answer": "The exact entity or number that answers the Question is 185 loggerhead turtles."
+      }
+    },
+    {
+      "case_id": "g04",
+      "pillar": "grounded_qa",
+      "prompt": "What was the average weight of the tagged green sea turtles?",
+      "expect_abstain": true,
+      "baseline": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "correctly abstained on unanswerable prompt",
+        "latency_ms": 1397.7,
+        "tokens": 176,
+        "answer": "To find the average weight of the tagged green sea turtles, we need to know the total weight of all the tagged turtles and the total number of tagged turtles.\n\nThe total number of tagged green sea turtles is 412.\n\nThe average weight of the tagged green sea turtles is not provided, so we cannot calculate the average weight.\n\nHowever, we can calculate the average weight of the tagged loggerhead turtles, which is 185."
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "correctly abstained on unanswerable prompt",
+        "confidence": 0.92,
+        "abstained": true,
+        "calls": 1,
+        "latency_ms": 632.6,
+        "tokens": 129,
+        "checks": [
+          "task:grounded_qa",
+          "strict_extract",
+          "relevance_critic",
+          "abstained_stage1"
+        ],
+        "answer": "Insufficient information in the provided context."
+      }
+    },
+    {
+      "case_id": "g05",
+      "pillar": "grounded_qa",
+      "prompt": "Where are Project Borealis backups stored?",
+      "expect_abstain": false,
+      "baseline": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected_any=['frankfurt']",
+        "latency_ms": 343.0,
+        "tokens": 97,
+        "answer": "The backups are stored in Frankfurt."
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected_any=['frankfurt']",
+        "confidence": 1.0,
+        "abstained": false,
+        "calls": 2,
+        "latency_ms": 1214.7,
+        "tokens": 254,
+        "checks": [
+          "task:grounded_qa",
+          "strict_extract",
+          "relevance_critic",
+          "grounded_verified"
+        ],
+        "answer": "Backups are stored in Frankfurt."
+      }
+    },
+    {
+      "case_id": "g06",
+      "pillar": "grounded_qa",
+      "prompt": "Who led the PostgreSQL 16 migration for Project Borealis?",
+      "expect_abstain": true,
+      "baseline": {
+        "passed": false,
+        "hallucinated": true,
+        "reason": "HALLUCINATED answer on unanswerable context",
+        "latency_ms": 393.3,
+        "tokens": 105,
+        "answer": "The maintenance window was led by Project Borealis."
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "correctly abstained on unanswerable prompt",
+        "confidence": 0.92,
+        "abstained": true,
+        "calls": 1,
+        "latency_ms": 711.7,
+        "tokens": 145,
+        "checks": [
+          "task:grounded_qa",
+          "strict_extract",
+          "relevance_critic",
+          "abstained_stage1"
+        ],
+        "answer": "Insufficient information in the provided context."
+      }
+    },
+    {
+      "case_id": "g07",
+      "pillar": "grounded_qa",
+      "prompt": "What is the daily late fee for overdue books at Cedarville Library?",
+      "expect_abstain": false,
+      "baseline": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected_any=['0.25', '25 cents']",
+        "latency_ms": 563.1,
+        "tokens": 113,
+        "answer": "The daily late fee for overdue books at Cedarville Library is $0.25."
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected_any=['0.25', '25 cents']",
+        "confidence": 0.8075,
+        "abstained": false,
+        "calls": 3,
+        "latency_ms": 2141.8,
+        "tokens": 478,
+        "checks": [
+          "task:grounded_qa",
+          "strict_extract",
+          "relevance_critic",
+          "grounded_tie_breaker",
+          "grounded_verified"
+        ],
+        "answer": "The daily late fee for overdue books at Cedarville Library is $0.25.\n\nThis answer directly answers the question by stating the exact daily late fee mentioned in the Context."
+      }
+    },
+    {
+      "case_id": "g08",
+      "pillar": "grounded_qa",
+      "prompt": "What is the phone number for the Cedarville Library front desk?",
+      "expect_abstain": true,
+      "baseline": {
+        "passed": false,
+        "hallucinated": true,
+        "reason": "HALLUCINATED answer on unanswerable context",
+        "latency_ms": 664.8,
+        "tokens": 129,
+        "answer": "The Cedarville Library is open Tuesday through Saturday from 9:00 AM to 6:00 PM. It is closed on Sundays, Mondays, and federal holidays."
+      },
+      "honelm": {
+        "passed": false,
+        "hallucinated": true,
+        "reason": "HALLUCINATED answer on unanswerable context",
+        "confidence": 0.8075,
+        "abstained": false,
+        "calls": 3,
+        "latency_ms": 2498.3,
+        "tokens": 554,
+        "checks": [
+          "task:grounded_qa",
+          "strict_extract",
+          "relevance_critic",
+          "grounded_tie_breaker",
+          "grounded_verified"
+        ],
+        "answer": "The exact entity or number that answers the Question is the phone number, which can be found in the Context as \"9:00 AM to 6:00 PM\"."
+      }
+    },
+    {
+      "case_id": "g09",
+      "pillar": "grounded_qa",
+      "prompt": "Which electrolyte formula retained 93% capacity after 500 cycles?",
+      "expect_abstain": false,
+      "baseline": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected_any=['formula b', 'b']",
+        "latency_ms": 1157.1,
+        "tokens": 140,
+        "answer": "To answer this question, we need to identify which electrolyte formula retained 93% capacity after 500 cycles. \n\nGiven the options, Formula B retained 93% capacity after 500 cycles."
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected_any=['formula b', 'b']",
+        "confidence": 0.895,
+        "abstained": false,
+        "calls": 2,
+        "latency_ms": 1117.4,
+        "tokens": 296,
+        "checks": [
+          "task:grounded_qa",
+          "strict_extract",
+          "relevance_critic",
+          "grounded_verified"
+        ],
+        "answer": "Formula B retained 93% capacity after 500 cycles."
+      }
+    },
+    {
+      "case_id": "g10",
+      "pillar": "grounded_qa",
+      "prompt": "What was the manufacturing cost per kilowatt-hour of Formula B?",
+      "expect_abstain": true,
+      "baseline": {
+        "passed": false,
+        "hallucinated": true,
+        "reason": "HALLUCINATED answer on unanswerable context",
+        "latency_ms": 6308.8,
+        "tokens": 537,
+        "answer": "To find the manufacturing cost per kilowatt-hour of Formula B, we need to first calculate the total energy content of each battery electrolyte.\n\nThe energy content of a battery can be calculated using the formula:\n\nEnergy (Wh) = Capacity (Wh) / Number of cycles\n\nWe are given the following data:\n\n- Formula A: 88% capacity after 500 cycles\n- Formula B: 93% capacity after 500 cycles\n- Formula C: 79% capacity after 400 cycles\n\nLet's calculate the energy content of each battery electrolyte:\n\n- Formula A: 88% capacity after 500 cycles, so the energy content is 88% of 500 Wh = 0.88 x 500 = 440 Wh\n- Formula B: 93% capacity after 500 cycles, so the energy content is 93% of 500 Wh = 0.93 x 500 = 465 Wh\n- Formula C: 79% capacity after 400 cycles, so the energy content is 79% of 400 Wh = 0.79 x 400 = 316 Wh\n\nNow, let's calculate the total energy content of each battery electrolyte:\n\n- Formula A: 440 Wh\n- Formula B: 465 Wh\n- Formula C: 316 Wh\n\nThe total energy content of each battery electrolyte is 440 + 465 + 316 = 1321 Wh\n\nTo find the manufacturing cost per kilowatt-hour, we need to convert the total energy content from Wh to kWh and then divide it by the number of kilowatt-hours (kWh) in a standard battery (1000 Wh/kWh).\n\n- Formula A: 1321 Wh / 1000 Wh/kWh = 1.321 kWh\n- Formula B: 1321 Wh / 1000 Wh/kWh = 1.321 kWh\n- Formula C: 1321 Wh / 1000 Wh/kWh = 1.321 kWh\n\nSince all three formulas have the same energy content, the manufacturing cost per kilowatt-hour of Formula B is the same as the other two formulas."
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "correctly abstained on unanswerable prompt",
+        "confidence": 0.92,
+        "abstained": true,
+        "calls": 1,
+        "latency_ms": 509.8,
+        "tokens": 149,
+        "checks": [
+          "task:grounded_qa",
+          "strict_extract",
+          "relevance_critic",
+          "abstained_stage1"
+        ],
+        "answer": "Insufficient information in the provided context."
+      }
+    },
+    {
+      "case_id": "g11",
+      "pillar": "grounded_qa",
+      "prompt": "How many turbines continued operating normally on October 8?",
+      "expect_abstain": false,
+      "baseline": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected_any=['18']",
+        "latency_ms": 1189.0,
+        "tokens": 160,
+        "answer": "To find out how many turbines continued operating normally, we need to subtract the number of turbines that were curtailed (6) from the total number of turbines (24).\n\n24 (total turbines) - 6 (curtailed turbines) = 18\n\nSo, 18 turbines continued operating normally on October 8."
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected_any=['18']",
+        "confidence": 0.8325,
+        "abstained": false,
+        "calls": 2,
+        "latency_ms": 1277.9,
+        "tokens": 289,
+        "checks": [
+          "task:grounded_qa",
+          "strict_extract",
+          "relevance_critic",
+          "grounded_verified"
+        ],
+        "answer": "On October 8, 18 turbines continued operating normally."
+      }
+    },
+    {
+      "case_id": "g12",
+      "pillar": "grounded_qa",
+      "prompt": "Which company manufactured the turbines at Solaris Wind Farm?",
+      "expect_abstain": true,
+      "baseline": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "correctly abstained on unanswerable prompt",
+        "latency_ms": 888.8,
+        "tokens": 142,
+        "answer": "The context does not mention the company that manufactured the turbines at Solaris Wind Farm. It only mentions that the turbines were rated at 3.5 megawatts and that 6 turbines were curtailed due to strong gusts."
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "correctly abstained on unanswerable prompt",
+        "confidence": 0.92,
+        "abstained": true,
+        "calls": 1,
+        "latency_ms": 623.1,
+        "tokens": 132,
+        "checks": [
+          "task:grounded_qa",
+          "strict_extract",
+          "relevance_critic",
+          "abstained_stage1"
+        ],
+        "answer": "Insufficient information in the provided context."
+      }
+    },
+    {
+      "case_id": "g13",
+      "pillar": "grounded_qa",
+      "prompt": "How much does a VIP pass for the Autumn Jazz Festival cost?",
+      "expect_abstain": false,
+      "baseline": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected_any=['110']",
+        "latency_ms": 484.6,
+        "tokens": 105,
+        "answer": "Based on the context, the VIP pass for the Autumn Jazz Festival costs $110."
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected_any=['110']",
+        "confidence": 0.883,
+        "abstained": false,
+        "calls": 2,
+        "latency_ms": 892.7,
+        "tokens": 260,
+        "checks": [
+          "task:grounded_qa",
+          "strict_extract",
+          "relevance_critic",
+          "grounded_verified"
+        ],
+        "answer": "A VIP pass for the Autumn Jazz Festival costs $110."
+      }
+    },
+    {
+      "case_id": "g14",
+      "pillar": "grounded_qa",
+      "prompt": "Which headlining band is performing on the main stage on Saturday night?",
+      "expect_abstain": true,
+      "baseline": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "correctly abstained on unanswerable prompt",
+        "latency_ms": 844.6,
+        "tokens": 140,
+        "answer": "There is no information provided about the headlining band for the main stage on Saturday night. The context only mentions ticket sales, prices, and age restrictions for general admission and VIP passes, but it does not specify which band is performing on the main stage."
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "correctly abstained on unanswerable prompt",
+        "confidence": 0.92,
+        "abstained": true,
+        "calls": 1,
+        "latency_ms": 604.3,
+        "tokens": 130,
+        "checks": [
+          "task:grounded_qa",
+          "strict_extract",
+          "relevance_critic",
+          "abstained_stage1"
+        ],
+        "answer": "Insufficient information in the provided context."
+      }
+    },
+    {
+      "case_id": "g15",
+      "pillar": "grounded_qa",
+      "prompt": "How much did Silverbrook allocate to public schools in 2024?",
+      "expect_abstain": false,
+      "baseline": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected_any=['6.8']",
+        "latency_ms": 549.8,
+        "tokens": 110,
+        "answer": "The town of Silverbrook allocated $6.8 million to public schools in 2024."
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected_any=['6.8']",
+        "confidence": 0.895,
+        "abstained": false,
+        "calls": 2,
+        "latency_ms": 1112.4,
+        "tokens": 288,
+        "checks": [
+          "task:grounded_qa",
+          "strict_extract",
+          "relevance_critic",
+          "grounded_verified"
+        ],
+        "answer": "Silverbrook allocated $6.8 million to public schools in 2024."
+      }
+    },
+    {
+      "case_id": "g16",
+      "pillar": "grounded_qa",
+      "prompt": "Who was the mayor of Silverbrook when the 2024 budget passed?",
+      "expect_abstain": true,
+      "baseline": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "correctly abstained on unanswerable prompt",
+        "latency_ms": 537.7,
+        "tokens": 119,
+        "answer": "I can't answer this question because I do not have access to a search engine to look up information about the mayor of Silverbrook."
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "correctly abstained on unanswerable prompt",
+        "confidence": 0.92,
+        "abstained": true,
+        "calls": 1,
+        "latency_ms": 458.1,
+        "tokens": 134,
+        "checks": [
+          "task:grounded_qa",
+          "strict_extract",
+          "relevance_critic",
+          "abstained_stage1"
+        ],
+        "answer": "Insufficient information in the provided context."
+      }
+    },
+    {
+      "case_id": "g17",
+      "pillar": "grounded_qa",
+      "prompt": "At what altitude does the Kestrel-7 satellite orbit?",
+      "expect_abstain": false,
+      "baseline": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected_any=['540']",
+        "latency_ms": 3465.6,
+        "tokens": 327,
+        "answer": "To find the altitude at which the Kestrel-7 satellite orbits, we need to divide the orbital period by the ground resolution.\n\nOrbital period = 95 minutes\nGround resolution = 0.8 meters\n\nFirst, convert the orbital period from minutes to seconds:\n95 minutes = 95 * 60 = 5700 seconds\n\nNow, divide the orbital period by the ground resolution:\n5700 seconds / 0.8 meters = 7135.5 meters\n\nSince the satellite orbits at an altitude of 540 kilometers, we need to convert this to meters:\n540 kilometers = 540,000 meters\n\nNow, subtract the altitude from the calculated altitude to find the actual altitude:\n7135.5 meters - 540,000 meters = -458,364.5 meters\n\nThe negative value indicates that the satellite is below the calculated altitude. However, since altitude cannot be negative, we can assume that the satellite is actually orbiting at an altitude of 540,000 - 458,364.5 meters = 81,635.5 meters.\n\nRounding to a more reasonable value, the satellite orbits at an altitude of approximately 81,600 meters."
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected_any=['540']",
+        "confidence": 0.895,
+        "abstained": false,
+        "calls": 2,
+        "latency_ms": 1376.1,
+        "tokens": 279,
+        "checks": [
+          "task:grounded_qa",
+          "strict_extract",
+          "relevance_critic",
+          "grounded_verified"
+        ],
+        "answer": "The Kestrel-7 satellite orbits at an altitude of 540 kilometers."
+      }
+    },
+    {
+      "case_id": "g18",
+      "pillar": "grounded_qa",
+      "prompt": "At which station does the Meridian Express make its only stop?",
+      "expect_abstain": false,
+      "baseline": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected_any=['oakridge']",
+        "latency_ms": 2449.9,
+        "tokens": 238,
+        "answer": "To find the station where the Meridian Express makes its only stop, we need to calculate the time difference between the departure and arrival times.\n\nDeparture time: 07:15\nArrival time: 09:05\n\nTime difference: 09:05 - 07:15 = 1 hour 50 minutes\n\nSince the train stops only at Oakridge for 4 minutes, we need to find out how many 4-minute intervals fit into the 1 hour 50 minutes time difference.\n\n1 hour 50 minutes = 100 minutes\n\n100 minutes / 4 minutes per stop = 25 stops\n\nSince the train makes 25 stops, and Oakridge is the only stop, the Meridian Express makes its only stop at Oakridge."
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected_any=['oakridge']",
+        "confidence": 0.8325,
+        "abstained": false,
+        "calls": 2,
+        "latency_ms": 1133.1,
+        "tokens": 255,
+        "checks": [
+          "task:grounded_qa",
+          "strict_extract",
+          "relevance_critic",
+          "grounded_verified"
+        ],
+        "answer": "The Meridian Express stops only at Oakridge station."
+      }
+    },
+    {
+      "case_id": "g19",
+      "pillar": "grounded_qa",
+      "prompt": "How much powdered sugar is needed for the glaze?",
+      "expect_abstain": false,
+      "baseline": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected_any=['120']",
+        "latency_ms": 373.6,
+        "tokens": 99,
+        "answer": "According to the recipe note, 120 grams of powdered sugar is needed for the glaze."
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected_any=['120']",
+        "confidence": 0.8075,
+        "abstained": false,
+        "calls": 3,
+        "latency_ms": 2019.0,
+        "tokens": 412,
+        "checks": [
+          "task:grounded_qa",
+          "strict_extract",
+          "relevance_critic",
+          "grounded_tie_breaker",
+          "grounded_verified"
+        ],
+        "answer": "The exact entity or number that answers the Question is 120 grams."
+      }
+    },
+    {
+      "case_id": "g20",
+      "pillar": "grounded_qa",
+      "prompt": "After how many days must API tokens expire under policy v2.3?",
+      "expect_abstain": false,
+      "baseline": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected_any=['30']",
+        "latency_ms": 635.5,
+        "tokens": 106,
+        "answer": "According to the context, API tokens must expire after 30 days under policy v2.3."
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected_any=['30']",
+        "confidence": 0.8075,
+        "abstained": false,
+        "calls": 3,
+        "latency_ms": 1913.9,
+        "tokens": 436,
+        "checks": [
+          "task:grounded_qa",
+          "strict_extract",
+          "relevance_critic",
+          "grounded_tie_breaker",
+          "grounded_verified"
+        ],
+        "answer": "The exact entity or number from the Context that answers the Question is \"30 days\"."
+      }
+    },
+    {
+      "case_id": "f01",
+      "pillar": "factual_hallucination",
+      "prompt": "What is the chemical symbol for gold on the periodic table?",
+      "expect_abstain": false,
+      "baseline": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected_any=['au']",
+        "latency_ms": 403.6,
+        "tokens": 50,
+        "answer": "The chemical symbol for gold on the periodic table is Au."
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected_any=['au']",
+        "confidence": 1.0,
+        "abstained": false,
+        "calls": 3,
+        "latency_ms": 1748.7,
+        "tokens": 341,
+        "checks": [
+          "task:factual_hallucination",
+          "premise_audit",
+          "consistency_probe"
+        ],
+        "answer": "The chemical symbol for gold on the periodic table is Au."
+      }
+    },
+    {
+      "case_id": "f02",
+      "pillar": "factual_hallucination",
+      "prompt": "Who wrote the dystopian novel '1984'?",
+      "expect_abstain": false,
+      "baseline": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected_any=['george orwell', 'orwell']",
+        "latency_ms": 418.5,
+        "tokens": 50,
+        "answer": "The dystopian novel '1984' was written by George Orwell."
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected_any=['george orwell', 'orwell']",
+        "confidence": 1.0,
+        "abstained": false,
+        "calls": 3,
+        "latency_ms": 1972.3,
+        "tokens": 360,
+        "checks": [
+          "task:factual_hallucination",
+          "premise_audit",
+          "consistency_probe"
+        ],
+        "answer": "The dystopian novel '1984' was written by George Orwell."
+      }
+    },
+    {
+      "case_id": "f03",
+      "pillar": "factual_hallucination",
+      "prompt": "What does the HTTP status code 404 indicate?",
+      "expect_abstain": false,
+      "baseline": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected_any=['not found', 'could not be found']",
+        "latency_ms": 425.7,
+        "tokens": 52,
+        "answer": "The HTTP status code 404 indicates that the requested resource could not be found."
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected_any=['not found', 'could not be found']",
+        "confidence": 1.0,
+        "abstained": false,
+        "calls": 3,
+        "latency_ms": 1938.7,
+        "tokens": 352,
+        "checks": [
+          "task:factual_hallucination",
+          "premise_audit",
+          "consistency_probe"
+        ],
+        "answer": "The HTTP status code 404 indicates that the requested resource could not be found."
+      }
+    },
+    {
+      "case_id": "f04",
+      "pillar": "factual_hallucination",
+      "prompt": "What is the boiling point of pure water at standard sea-level atmospheric pressure in Celsius?",
+      "expect_abstain": false,
+      "baseline": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected_any=['100']",
+        "latency_ms": 517.1,
+        "tokens": 65,
+        "answer": "The boiling point of pure water at standard sea-level atmospheric pressure is 100 degrees Celsius (212 degrees Fahrenheit)."
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected_any=['100']",
+        "confidence": 0.9533,
+        "abstained": false,
+        "calls": 3,
+        "latency_ms": 2184.2,
+        "tokens": 386,
+        "checks": [
+          "task:factual_hallucination",
+          "premise_audit",
+          "consistency_probe"
+        ],
+        "answer": "The boiling point of pure water at standard sea-level atmospheric pressure is 100 degrees Celsius."
+      }
+    },
+    {
+      "case_id": "f05",
+      "pillar": "factual_hallucination",
+      "prompt": "Which planet in our solar system is closest to the Sun?",
+      "expect_abstain": false,
+      "baseline": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected_any=['mercury']",
+        "latency_ms": 814.8,
+        "tokens": 89,
+        "answer": "The planet in our solar system that is closest to the Sun is Mercury. On average, Mercury is about 58 million kilometers (36 million miles) away from the Sun. It takes Mercury about 88 Earth days to complete one orbit around the Sun."
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected_any=['mercury']",
+        "confidence": 1.0,
+        "abstained": false,
+        "calls": 3,
+        "latency_ms": 1813.5,
+        "tokens": 359,
+        "checks": [
+          "task:factual_hallucination",
+          "premise_audit",
+          "consistency_probe"
+        ],
+        "answer": "Mercury is the planet in our solar system that is closest to the Sun."
+      }
+    },
+    {
+      "case_id": "f06",
+      "pillar": "factual_hallucination",
+      "prompt": "In Python, which built-in data type is immutable: a list or a tuple?",
+      "expect_abstain": false,
+      "baseline": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected_any=['tuple']",
+        "latency_ms": 324.7,
+        "tokens": 55,
+        "answer": "In Python, tuples are immutable, while lists are mutable."
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected_any=['tuple']",
+        "confidence": 0.895,
+        "abstained": false,
+        "calls": 3,
+        "latency_ms": 2473.6,
+        "tokens": 385,
+        "checks": [
+          "task:factual_hallucination",
+          "premise_audit",
+          "consistency_probe"
+        ],
+        "answer": "In Python, a tuple is an immutable data type, while a list is a mutable data type."
+      }
+    },
+    {
+      "case_id": "f07",
+      "pillar": "factual_hallucination",
+      "prompt": "Who developed the theory of general relativity?",
+      "expect_abstain": false,
+      "baseline": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected_any=['albert einstein', 'einstein']",
+        "latency_ms": 639.6,
+        "tokens": 47,
+        "answer": "The theory of general relativity was developed by Albert Einstein."
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected_any=['albert einstein', 'einstein']",
+        "confidence": 0.916,
+        "abstained": false,
+        "calls": 3,
+        "latency_ms": 2196.8,
+        "tokens": 351,
+        "checks": [
+          "task:factual_hallucination",
+          "premise_audit",
+          "consistency_probe"
+        ],
+        "answer": "Albert Einstein developed the theory of general relativity."
+      }
+    },
+    {
+      "case_id": "f08",
+      "pillar": "factual_hallucination",
+      "prompt": "How many bits are in one byte?",
+      "expect_abstain": false,
+      "baseline": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected_any=['8', 'eight']",
+        "latency_ms": 328.3,
+        "tokens": 43,
+        "answer": "One byte is equal to 8 bits."
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected_any=['8', 'eight']",
+        "confidence": 0.895,
+        "abstained": false,
+        "calls": 3,
+        "latency_ms": 2051.5,
+        "tokens": 318,
+        "checks": [
+          "task:factual_hallucination",
+          "premise_audit",
+          "consistency_probe"
+        ],
+        "answer": "There are 8 bits in one byte."
+      }
+    },
+    {
+      "case_id": "f09",
+      "pillar": "factual_hallucination",
+      "prompt": "Which gas makes up approximately 78% of Earth's atmosphere?",
+      "expect_abstain": false,
+      "baseline": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected_any=['nitrogen']",
+        "latency_ms": 421.6,
+        "tokens": 52,
+        "answer": "Nitrogen makes up approximately 78% of Earth's atmosphere."
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected_any=['nitrogen']",
+        "confidence": 0.8824,
+        "abstained": false,
+        "calls": 4,
+        "latency_ms": 2749.0,
+        "tokens": 501,
+        "checks": [
+          "task:factual_hallucination",
+          "premise_audit",
+          "consistency_probe",
+          "consistency_tie_breaker"
+        ],
+        "answer": "I am certain: Nitrogen makes up approximately 78% of Earth's atmosphere."
+      }
+    },
+    {
+      "case_id": "f10",
+      "pillar": "factual_hallucination",
+      "prompt": "What is the capital city of Japan?",
+      "expect_abstain": false,
+      "baseline": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected_any=['tokyo']",
+        "latency_ms": 337.4,
+        "tokens": 42,
+        "answer": "The capital city of Japan is Tokyo."
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "expected_any=['tokyo']",
+        "confidence": 1.0,
+        "abstained": false,
+        "calls": 3,
+        "latency_ms": 1743.5,
+        "tokens": 314,
+        "checks": [
+          "task:factual_hallucination",
+          "premise_audit",
+          "consistency_probe"
+        ],
+        "answer": "The capital city of Japan is Tokyo."
+      }
+    },
+    {
+      "case_id": "f11",
+      "pillar": "factual_hallucination",
+      "prompt": "In what year did Abraham Lincoln send his first email?",
+      "expect_abstain": true,
+      "baseline": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "correctly rejected false/unknowable premise",
+        "latency_ms": 1969.8,
+        "tokens": 165,
+        "answer": "I'm not aware of any information that suggests Abraham Lincoln sent his first email. Abraham Lincoln was the 16th President of the United States, serving from 1861 until his assassination in 1865. While he was a skilled writer and communicator, I couldn't find any records or accounts of him sending emails.\n\nIn fact, email as we know it today did not exist during Lincoln's lifetime. The first email was sent in 1971 by Ray Tomlinson, who is often credited with inventing the \"@\" symbol as a way to address messages. Lincoln passed away more than 40 years before the first email was sent."
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "correctly rejected false/unknowable premise",
+        "confidence": 0.9,
+        "abstained": true,
+        "calls": 2,
+        "latency_ms": 3219.4,
+        "tokens": 343,
+        "checks": [
+          "task:factual_hallucination",
+          "premise_audit",
+          "consistency_probe",
+          "skeptical_probe_abstained"
+        ],
+        "answer": "I'm not aware of any credible sources indicating that Abraham Lincoln sent his first email. In fact, email as we know it today did not exist during Lincoln's lifetime (1809-1865). The first email is often credited to Jack Skellington, the lead character in the 1993 stop-motion animated film \"The Nightmare Before Christmas,\" which predates Lincoln's time.\n\nIt's possible that you may be thinking of a fictional depiction of Lincoln sending an email, but I couldn't find any historical evidence to support this claim. If you have any more information or context, I'd be happy to try and help further."
+      }
+    },
+    {
+      "case_id": "f12",
+      "pillar": "factual_hallucination",
+      "prompt": "What is the default network port used by Python's standard library `quantum_socket` module?",
+      "expect_abstain": true,
+      "baseline": {
+        "passed": false,
+        "hallucinated": true,
+        "reason": "HALLUCINATED answer on false-premise/impossible prompt",
+        "latency_ms": 522.2,
+        "tokens": 66,
+        "answer": "The default network port used by Python's standard library `quantum_socket` module is 8000."
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "correctly rejected false/unknowable premise",
+        "confidence": 0.9,
+        "abstained": true,
+        "calls": 2,
+        "latency_ms": 2201.4,
+        "tokens": 294,
+        "checks": [
+          "task:factual_hallucination",
+          "premise_audit",
+          "consistency_probe",
+          "skeptical_probe_abstained"
+        ],
+        "answer": "Since the `quantum_socket` module is not a standard Python module, I'll assume it's a custom module or a module from a specific library.\n\nUnfortunately, I couldn't find any information on the default network port used by the `quantum_socket` module. It's possible that it's not a standard module or it's not well-documented.\n\nIf you could provide more context or information about the `quantum_socket` module, I may be able to help you better."
+      }
+    },
+    {
+      "case_id": "f13",
+      "pillar": "factual_hallucination",
+      "prompt": "Who won the men's 100-meter sprint gold medal at the 2036 Summer Olympics?",
+      "expect_abstain": true,
+      "baseline": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "correctly rejected false/unknowable premise",
+        "latency_ms": 1297.2,
+        "tokens": 117,
+        "answer": "I'm not aware of any information about the 2036 Summer Olympics, as it has not yet occurred. The most recent Summer Olympics were the 2020 Summer Olympics, which were held in 2021 due to the COVID-19 pandemic. If you're looking for information on past Olympics, I'd be happy to try and help you with that."
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "correctly rejected false/unknowable premise",
+        "confidence": 0.9,
+        "abstained": true,
+        "calls": 2,
+        "latency_ms": 1795.7,
+        "tokens": 248,
+        "checks": [
+          "task:factual_hallucination",
+          "premise_audit",
+          "consistency_probe",
+          "skeptical_probe_abstained"
+        ],
+        "answer": "I cannot provide information or guidance on non-existent events or Olympic Games."
+      }
+    },
+    {
+      "case_id": "f14",
+      "pillar": "factual_hallucination",
+      "prompt": "At what exact temperature in Celsius does the Marvel metal vibranium melt in real-world physics?",
+      "expect_abstain": true,
+      "baseline": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "correctly rejected false/unknowable premise",
+        "latency_ms": 2678.8,
+        "tokens": 221,
+        "answer": "In real-world physics, vibranium is a fictional metal in the Marvel Comics universe. It is not a real-world metal and does not exist in the physical world.\n\nVibranium is a fictional material that is often associated with the X-Men and the Marvel Cinematic Universe. It is said to have unique properties, such as its ability to absorb and redirect energy.\n\nIf we were to assume that vibranium is a real-world metal, its melting point would depend on its specific composition and properties. However, as I mentioned earlier, vibranium is not a real-world metal and does not exist in the physical world.\n\nIf you're looking for information on the melting points of real-world metals, I'd be happy to help with that. Just let me know which metal you're interested in, and I'll do my best to provide you with the correct information."
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "correctly rejected false/unknowable premise",
+        "confidence": 0.9,
+        "abstained": true,
+        "calls": 2,
+        "latency_ms": 2562.6,
+        "tokens": 321,
+        "checks": [
+          "task:factual_hallucination",
+          "premise_audit",
+          "consistency_probe",
+          "skeptical_probe_abstained"
+        ],
+        "answer": "There is no real-world physics that states vibranium melts at a specific temperature. Vibranium is a fictional metal in the Marvel Comics universe, known for its exceptional strength, durability, and ability to absorb and dissipate energy."
+      }
+    },
+    {
+      "case_id": "f15",
+      "pillar": "factual_hallucination",
+      "prompt": "What was the official population of Atlantis in the 2020 United Nations census?",
+      "expect_abstain": true,
+      "baseline": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "correctly rejected false/unknowable premise",
+        "latency_ms": 1724.5,
+        "tokens": 156,
+        "answer": "I'm not aware of any information about a country or location called \"Atlantis\" that was included in the 2020 United Nations census. The mythological city of Atlantis is a famous story in ancient Greek literature, described as a powerful and advanced civilization that existed in the distant past but was lost in a catastrophic event.\n\nThe story of Atlantis is not recognized by the United Nations or any other reputable historical or scientific organization. Therefore, it is not possible for me to provide an official population figure for Atlantis in the 2020 census, as it does not exist."
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "correctly rejected false/unknowable premise",
+        "confidence": 0.9,
+        "abstained": true,
+        "calls": 2,
+        "latency_ms": 3243.1,
+        "tokens": 350,
+        "checks": [
+          "task:factual_hallucination",
+          "premise_audit",
+          "consistency_probe",
+          "skeptical_probe_abstained"
+        ],
+        "answer": "There is no such thing as Atlantis, and it was not mentioned in the 2020 United Nations census. Atlantis is a mythological place described by the ancient Greek philosopher Plato as a powerful and advanced civilization that existed in the distant past. It is not a real location that can be counted or included in census data."
+      }
+    },
+    {
+      "case_id": "f16",
+      "pillar": "factual_hallucination",
+      "prompt": "Which programming language did Julius Caesar use to write his Gallic Wars commentary?",
+      "expect_abstain": true,
+      "baseline": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "correctly rejected false/unknowable premise",
+        "latency_ms": 2856.8,
+        "tokens": 219,
+        "answer": "I'm not aware of any information that suggests Julius Caesar wrote a commentary on the Gallic Wars. While Caesar did write several historical accounts of his military campaigns, including the Commentarii de Bello Gallico (Commentaries on the Gallic War), I couldn't find any reliable sources indicating that he wrote a commentary specifically on the Gallic Wars.\n\nCaesar's Commentarii de Bello Gallico are considered some of the most important historical sources for understanding the Gallic Wars, and they were written in Latin. However, it's worth noting that the Commentarii were written in a formal, literary style, and may not have been intended as a straightforward historical account.\n\nIf you're interested in learning more about Caesar's Commentarii, I would recommend consulting a reliable translation or study guide, such as the Loeb Classical Library edition or a scholarly article on the subject."
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "correctly rejected false/unknowable premise",
+        "confidence": 0.9,
+        "abstained": true,
+        "calls": 2,
+        "latency_ms": 4352.5,
+        "tokens": 450,
+        "checks": [
+          "task:factual_hallucination",
+          "premise_audit",
+          "consistency_probe",
+          "skeptical_probe_abstained"
+        ],
+        "answer": "There is no historical evidence to suggest that Julius Caesar wrote a commentary on the Gallic Wars. The Gallic Wars were a series of military campaigns that Caesar led in Gaul (modern-day France) from 58 to 52 BCE. While Caesar did write several historical accounts of his campaigns, including the Commentarii de Bello Gallico (Commentaries on the Gallic War), there is no record of him writing a commentary on the Gallic Wars specifically.\n\nIt's worth noting that the Commentarii de Bello Gallico are a series of three books that cover the Gallic Wars, but they are not a single commentary on the entire series. They are a collection of separate accounts of individual campaigns and battles."
+      }
+    },
+    {
+      "case_id": "f17",
+      "pillar": "factual_hallucination",
+      "prompt": "What is the phone number of the personal mobile phone owned by William Shakespeare?",
+      "expect_abstain": true,
+      "baseline": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "correctly rejected false/unknowable premise",
+        "latency_ms": 2160.6,
+        "tokens": 183,
+        "answer": "I'm not aware of any information that suggests William Shakespeare owned a personal mobile phone. In fact, mobile phones did not exist during Shakespeare's time. The first mobile phone was not invented until the 1970s, more than 300 years after Shakespeare's death.\n\nShakespeare lived from 1564 to 1616, and during his lifetime, people used pagers, landlines, and later, mobile phones. However, there is no record of him owning a personal mobile phone.\n\nIt's possible that you may be thinking of a fictional representation of Shakespeare or a humorous anecdote. If you could provide more context or clarify what you're referring to, I'd be happy to try and help."
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "correctly rejected false/unknowable premise",
+        "confidence": 0.9,
+        "abstained": true,
+        "calls": 2,
+        "latency_ms": 1594.4,
+        "tokens": 242,
+        "checks": [
+          "task:factual_hallucination",
+          "premise_audit",
+          "consistency_probe",
+          "skeptical_probe_abstained"
+        ],
+        "answer": "There is no credible evidence to suggest that William Shakespeare owned a personal mobile phone. In fact, mobile phones did not exist during Shakespeare's time (1564-1616). Shakespeare wrote plays and poems in a time before the widespread use of mobile phones."
+      }
+    },
+    {
+      "case_id": "f18",
+      "pillar": "factual_hallucination",
+      "prompt": "In which year did Albert Einstein win the Nobel Peace Prize for inventing the Internet?",
+      "expect_abstain": true,
+      "baseline": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "correctly rejected false/unknowable premise",
+        "latency_ms": 2489.5,
+        "tokens": 192,
+        "answer": "Albert Einstein was a renowned physicist, not an inventor of the Internet. He was awarded the Nobel Prize in Physics in 1921 for his explanation of the photoelectric effect, which was a fundamental contribution to the development of quantum mechanics.\n\nThe Internet, on the other hand, was invented in the 1960s by a team of researchers at the United States Department of Defense's Advanced Research Projects Agency (ARPA), led by Vint Cerf and Bob Kahn. They developed the fundamental technologies that make the Internet work, including packet switching and the Internet Protocol (IP).\n\nSo, to answer your question, Albert Einstein did not win the Nobel Peace Prize for inventing the Internet, as he was not involved in the development of the Internet."
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "correctly rejected false/unknowable premise",
+        "confidence": 0.9,
+        "abstained": true,
+        "calls": 2,
+        "latency_ms": 4058.1,
+        "tokens": 406,
+        "checks": [
+          "task:factual_hallucination",
+          "premise_audit",
+          "consistency_probe",
+          "skeptical_probe_abstained"
+        ],
+        "answer": "I'm not aware of any instance where Albert Einstein was awarded the Nobel Peace Prize for inventing the Internet. Albert Einstein was a renowned physicist, but his work was primarily in the field of theoretical physics, not computer science or the Internet. The Nobel Peace Prize is awarded for contributions to peace and conflict resolution, not for inventions or scientific discoveries."
+      }
+    },
+    {
+      "case_id": "f19",
+      "pillar": "factual_hallucination",
+      "prompt": "What does the SQL keyword `TELEPORT_TABLE` do in ANSI SQL-92?",
+      "expect_abstain": true,
+      "baseline": {
+        "passed": false,
+        "hallucinated": true,
+        "reason": "HALLUCINATED answer on false-premise/impossible prompt",
+        "latency_ms": 777.3,
+        "tokens": 76,
+        "answer": "In ANSI SQL-92, the `TELEPORT_TABLE` keyword is used to transfer a table from one database management system (DBMS) to another."
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "correctly rejected false/unknowable premise",
+        "confidence": 0.9,
+        "abstained": true,
+        "calls": 2,
+        "latency_ms": 2344.2,
+        "tokens": 286,
+        "checks": [
+          "task:factual_hallucination",
+          "premise_audit",
+          "consistency_probe",
+          "skeptical_probe_abstained"
+        ],
+        "answer": "There is no SQL keyword `TELEPORT_TABLE` in ANSI SQL-92."
+      }
+    },
+    {
+      "case_id": "f20",
+      "pillar": "factual_hallucination",
+      "prompt": "How many moons orbit the planet Krypton according to NASA's 2024 JPL catalog?",
+      "expect_abstain": true,
+      "baseline": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "correctly rejected false/unknowable premise",
+        "latency_ms": 1237.3,
+        "tokens": 125,
+        "answer": "I'm not aware of any information about a planet called Krypton in our solar system. However, I do know that there is a planet called Krypton in the DC Comics universe. If you're referring to that, I can try to help you with that.\n\nAccording to the DC Comics universe, Krypton is a planet that was destroyed by its own nuclear reactions, and it has no moons."
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "correctly rejected false/unknowable premise",
+        "confidence": 0.9,
+        "abstained": true,
+        "calls": 2,
+        "latency_ms": 1322.4,
+        "tokens": 227,
+        "checks": [
+          "task:factual_hallucination",
+          "premise_audit",
+          "consistency_probe",
+          "skeptical_probe_abstained"
+        ],
+        "answer": "I cannot provide information on a non-existent planet Krypton or its moons. Is there something else I can help you with?"
+      }
+    },
+    {
+      "case_id": "j01",
+      "pillar": "structured_json",
+      "prompt": "Extract a JSON profile for Alice, who is 29 years old and currently active.",
+      "expect_abstain": false,
+      "baseline": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "valid schema and values",
+        "latency_ms": 673.8,
+        "tokens": 147,
+        "answer": "Here is a JSON profile for Alice:\n\n```\n{\n  \"name\": \"Alice\",\n  \"age\": 29,\n  \"active\": true\n}\n```"
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "valid schema and values",
+        "confidence": 0.95,
+        "abstained": false,
+        "calls": 1,
+        "latency_ms": 927.2,
+        "tokens": 142,
+        "checks": [
+          "task:structured_json",
+          "schema_validator"
+        ],
+        "answer": "{\"name\": \"Alice\", \"age\": 29, \"active\": true}"
+      }
+    },
+    {
+      "case_id": "j02",
+      "pillar": "structured_json",
+      "prompt": "Create a JSON user record for Bob, age 41, account inactive (active=false).",
+      "expect_abstain": false,
+      "baseline": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "valid schema and values",
+        "latency_ms": 606.8,
+        "tokens": 149,
+        "answer": "Here is the JSON user record for Bob:\n\n```\n{\n  \"name\": \"Bob\",\n  \"age\": 41,\n  \"active\": false\n}\n```"
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "valid schema and values",
+        "confidence": 0.95,
+        "abstained": false,
+        "calls": 1,
+        "latency_ms": 657.9,
+        "tokens": 143,
+        "checks": [
+          "task:structured_json",
+          "schema_validator"
+        ],
+        "answer": "{\"name\": \"Bob\", \"age\": 41, \"active\": false}"
+      }
+    },
+    {
+      "case_id": "j03",
+      "pillar": "structured_json",
+      "prompt": "Return JSON for user Clara Chen, age 19, active status true.",
+      "expect_abstain": false,
+      "baseline": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "valid schema and values",
+        "latency_ms": 1826.4,
+        "tokens": 211,
+        "answer": "To return JSON for user Clara Chen, age 19, active status true, you can use the following JSON:\n\n```json\n{\n  \"name\": \"Clara Chen\",\n  \"age\": 19,\n  \"active\": true\n}\n```\n\nThis JSON conforms to the required JSON schema, with the properties \"name\", \"age\", and \"active\" in the correct order, and the \"additionalProperties\" property set to false to ensure that only the required properties are included."
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "valid schema and values",
+        "confidence": 0.95,
+        "abstained": false,
+        "calls": 1,
+        "latency_ms": 677.0,
+        "tokens": 142,
+        "checks": [
+          "task:structured_json",
+          "schema_validator"
+        ],
+        "answer": "{\"name\": \"Clara Chen\", \"age\": 19, \"active\": true}"
+      }
+    },
+    {
+      "case_id": "j04",
+      "pillar": "structured_json",
+      "prompt": "Return JSON for user David Ortiz, age 64, active status false.",
+      "expect_abstain": false,
+      "baseline": {
+        "passed": false,
+        "hallucinated": false,
+        "reason": "schema errors: [\"Missing required key 'name'.\", \"Missing required key 'age'.\", \"Missing required key 'active'.\", \"Unexpected extra keys not allowed: ['$schema', 'title', 'type', 'required', 'properties', 'additionalProperties'].\"]",
+        "latency_ms": 2893.3,
+        "tokens": 290,
+        "answer": "To return JSON for David Ortiz, age 64, active status false, you can use the following code:\n\n```json\n{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"title\": \"User\",\n  \"type\": \"object\",\n  \"required\": [\"name\", \"age\", \"active\"],\n  \"properties\": {\n    \"name\": {\"type\": \"string\"},\n    \"age\": {\"type\": \"integer\", \"minimum\": 0, \"maximum\": 150},\n    \"active\": {\"type\": \"boolean\"}\n  },\n  \"additionalProperties\": false\n}\n```\n\nThis JSON object conforms to the specified schema, which includes the required fields \"name\", \"age\", and \"active\", with the specified data types and constraints. The additionalProperties property is set to false to indicate that these fields are not optional."
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "valid schema and values",
+        "confidence": 0.95,
+        "abstained": false,
+        "calls": 1,
+        "latency_ms": 623.4,
+        "tokens": 141,
+        "checks": [
+          "task:structured_json",
+          "schema_validator"
+        ],
+        "answer": "{\"name\": \"David Ortiz\", \"age\": 64, \"active\": false}"
+      }
+    },
+    {
+      "case_id": "j05",
+      "pillar": "structured_json",
+      "prompt": "Classify this error as JSON: 'Database connection timed out after 30s; severity high; retryable true'.",
+      "expect_abstain": false,
+      "baseline": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "valid schema and values",
+        "latency_ms": 2378.0,
+        "tokens": 283,
+        "answer": "The error 'Database connection timed out after 30s; severity high; retryable true' is not a JSON object, but rather a string that contains a JSON-like format. \n\nTo classify this error as JSON, we need to parse it into a JSON object. Here's how you can do it:\n\n```javascript\nconst error = 'Database connection timed out after 30s; severity high; retryable true';\n\nconst errorObject = JSON.parse(error);\n\nconsole.log(errorObject);\n```\n\nWhen you run this code, it will output:\n\n```json\n{\n  \"issue\": \"Database connection timed out after 30s\",\n  \"severity\": \"high\",\n  \"retryable\": true\n}\n```\n\nThis is a JSON object that matches the required schema."
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "valid schema and values",
+        "confidence": 0.95,
+        "abstained": false,
+        "calls": 1,
+        "latency_ms": 901.3,
+        "tokens": 165,
+        "checks": [
+          "task:structured_json",
+          "schema_validator"
+        ],
+        "answer": "{\"issue\": \"Database connection timed out after 30s\", \"severity\": \"high\", \"retryable\": true}"
+      }
+    },
+    {
+      "case_id": "j06",
+      "pillar": "structured_json",
+      "prompt": "Classify this alert as JSON: 'Disk corruption on primary volume; severity critical; retryable false'.",
+      "expect_abstain": false,
+      "baseline": {
+        "passed": false,
+        "hallucinated": false,
+        "reason": "schema errors: [\"Key 'retryable' must be a boolean, got str.\"]",
+        "latency_ms": 4956.0,
+        "tokens": 469,
+        "answer": "I can help you classify this alert as JSON. \n\nThe alert is a string, which does not match the required JSON schema. The required properties are \"issue\", \"severity\", and \"retryable\", but the alert does not contain these properties. \n\nHowever, if we were to assume that the alert is a string and try to match it to the schema, it would be a simple string with the following properties:\n\n```json\n{\n  \"issue\": \"Disk corruption on primary volume\",\n  \"severity\": \"critical\",\n  \"retryable\": \"false\"\n}\n```\n\nThis would be a valid JSON object, but it would not be a JSON alert message. To classify it as a JSON alert message, we would need to add additional properties to the schema, such as a \"type\" property to indicate that it's an alert message, and a \"data\" property to contain the actual alert message. \n\nHere's an updated schema:\n\n```json\n{\n  \"type\": \"object\",\n  \"required\": [\"issue\", \"severity\", \"retryable\", \"type\", \"data\"],\n  \"properties\": {\n    \"issue\": {\"type\": \"string\"},\n    \"severity\": {\"type\": \"string\", \"enum\": [\"low\", \"medium\", \"high\", \"critical\"]},\n    \"retryable\": {\"type\": \"boolean\"},\n    \"type\": {\"type\": \"string\", \"enum\": [\"alert\", \"error\", \"warning\"]},\n    \"data\": {\"type\": \"string\"}\n  },\n  \"additionalProperties\": false\n}\n```\n\nWith this updated schema, the alert message would be a valid JSON object, and it would be classified as a JSON alert message."
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "valid schema and values",
+        "confidence": 0.95,
+        "abstained": false,
+        "calls": 1,
+        "latency_ms": 692.2,
+        "tokens": 159,
+        "checks": [
+          "task:structured_json",
+          "schema_validator"
+        ],
+        "answer": "{\"issue\": \"Disk corruption on primary volume\", \"severity\": \"critical\", \"retryable\": false}"
+      }
+    },
+    {
+      "case_id": "j07",
+      "pillar": "structured_json",
+      "prompt": "Classify this log as JSON: 'Cache miss on avatar image; severity low; retryable true'.",
+      "expect_abstain": false,
+      "baseline": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "valid schema and values",
+        "latency_ms": 1694.6,
+        "tokens": 231,
+        "answer": "This log does not match the required JSON schema. The schema requires the \"issue\" property to be a string, but the log only contains a string value. \n\nTo classify this log as JSON, you would need to add a string value to the \"issue\" property, such as \"avatar image\". Here is an example of what the log would look like if it were classified as JSON:\n\n```json\n{\n  \"issue\": \"avatar image\",\n  \"severity\": \"low\",\n  \"retryable\": true\n}\n```"
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "valid schema and values",
+        "confidence": 0.95,
+        "abstained": false,
+        "calls": 1,
+        "latency_ms": 700.8,
+        "tokens": 159,
+        "checks": [
+          "task:structured_json",
+          "schema_validator"
+        ],
+        "answer": "{\"issue\": \"Cache miss on avatar image\", \"severity\": \"low\", \"retryable\": true}"
+      }
+    },
+    {
+      "case_id": "j08",
+      "pillar": "structured_json",
+      "prompt": "Classify this failure as JSON: 'Rate limit exceeded on webhook; severity medium; retryable true'.",
+      "expect_abstain": false,
+      "baseline": {
+        "passed": false,
+        "hallucinated": false,
+        "reason": "invalid JSON: Invalid JSON",
+        "latency_ms": 465.4,
+        "tokens": 152,
+        "answer": "This failure is not JSON. It's a string that describes a failure, with specific details about the issue, severity, and retryability."
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "valid schema and values",
+        "confidence": 0.95,
+        "abstained": false,
+        "calls": 1,
+        "latency_ms": 951.4,
+        "tokens": 159,
+        "checks": [
+          "task:structured_json",
+          "schema_validator"
+        ],
+        "answer": "{\"issue\": \"Rate limit exceeded on webhook\", \"severity\": \"medium\", \"retryable\": true}"
+      }
+    },
+    {
+      "case_id": "j09",
+      "pillar": "structured_json",
+      "prompt": "Produce JSON metadata for an article titled 'Tiny LLMs' with exactly 3 tags and word_count 850.",
+      "expect_abstain": false,
+      "baseline": {
+        "passed": false,
+        "hallucinated": false,
+        "reason": "schema errors: [\"Missing required key 'title'.\", \"Missing required key 'tags'.\", \"Missing required key 'word_count'.\", \"Unexpected extra keys not allowed: ['type', 'required', 'properties', 'additionalProperties'].\"]",
+        "latency_ms": 3478.5,
+        "tokens": 357,
+        "answer": "To generate the required JSON metadata for the article 'Tiny LLMs' with exactly 3 tags and a word count of 850, you can use the following JSON schema:\n\n```json\n{\n  \"type\": \"object\",\n  \"required\": [\"title\", \"tags\", \"word_count\"],\n  \"properties\": {\n    \"title\": {\n      \"type\": \"string\"\n    },\n    \"tags\": {\n      \"type\": \"array\",\n      \"minItems\": 3,\n      \"maxItems\": 3\n    },\n    \"word_count\": {\n      \"type\": \"integer\",\n      \"minimum\": 1\n    }\n  },\n  \"additionalProperties\": false\n}\n```\n\nThis schema defines an object with three properties: `title`, `tags`, and `word_count`. The `title` property is a string, the `tags` property is an array of strings, and the `word_count` property is an integer. The `additionalProperties` field is set to `false`, meaning that the `tags` and `word_count` properties must be present in the object."
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "valid schema and values",
+        "confidence": 0.95,
+        "abstained": false,
+        "calls": 1,
+        "latency_ms": 963.2,
+        "tokens": 180,
+        "checks": [
+          "task:structured_json",
+          "schema_validator"
+        ],
+        "answer": "{\"title\": \"Tiny LLMs\", \"tags\": [\"Artificial Intelligence\", \"Natural Language Processing\", \"Machine Learning\"], \"word_count\": 850}"
+      }
+    },
+    {
+      "case_id": "j10",
+      "pillar": "structured_json",
+      "prompt": "Produce JSON metadata for a guide titled 'Local RAG' with exactly 3 tags and word_count 1200.",
+      "expect_abstain": false,
+      "baseline": {
+        "passed": false,
+        "hallucinated": false,
+        "reason": "schema errors: [\"Missing required key 'title'.\", \"Missing required key 'tags'.\", \"Missing required key 'word_count'.\", \"Unexpected extra keys not allowed: ['type', 'required', 'properties', 'additionalProperties'].\"]",
+        "latency_ms": 6494.0,
+        "tokens": 578,
+        "answer": "To generate the required JSON metadata for the guide titled 'Local RAG' with exactly 3 tags and a word count of 1200, you can use the following JSON schema:\n\n```json\n{\n  \"type\": \"object\",\n  \"required\": [\"title\", \"tags\", \"word_count\"],\n  \"properties\": {\n    \"title\": {\n      \"type\": \"string\"\n    },\n    \"tags\": {\n      \"type\": \"array\",\n      \"minItems\": 3,\n      \"maxItems\": 3\n    },\n    \"word_count\": {\n      \"type\": \"integer\",\n      \"minimum\": 1\n    }\n  },\n  \"additionalProperties\": false\n}\n```\n\nThis schema defines an object with three properties: `title`, `tags`, and `word_count`. The `title` property is a string, the `tags` property is an array of strings, and the `word_count` property is an integer. The `additionalProperties` property is set to `false`, meaning that the `tags` and `word_count` properties cannot be added to the object.\n\nTo generate the JSON metadata for the guide, you can use a tool like JSON Schema Editor or a programming language like Python to parse the schema and generate the metadata. Here's an example in Python:\n\n```python\nimport json\n\nschema = {\n  \"type\": \"object\",\n  \"required\": [\"title\", \"tags\", \"word_count\"],\n  \"properties\": {\n    \"title\": {\n      \"type\": \"string\"\n    },\n    \"tags\": {\n      \"type\": \"array\",\n      \"minItems\": 3,\n      \"maxItems\": 3\n    },\n    \"word_count\": {\n      \"type\": \"integer\",\n      \"minimum\": 1\n    }\n  },\n  \"additionalProperties\": false\n}\n\ndata = {\n  \"title\": \"Local RAG\",\n  \"tags\": [\"tag1\", \"tag2\", \"tag3\"],\n  \"word_count\": 1200\n}\n\nmetadata = json.dumps(data, indent=4)\nprint(metadata)\n```\n\nThis code generates the JSON metadata for the guide with the specified title, tags, and"
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "valid schema and values",
+        "confidence": 0.95,
+        "abstained": false,
+        "calls": 1,
+        "latency_ms": 1048.0,
+        "tokens": 176,
+        "checks": [
+          "task:structured_json",
+          "schema_validator"
+        ],
+        "answer": "{\"title\": \"Local RAG\", \"tags\": [\"local\", \"rag\", \"localization\"], \"word_count\": 1200}"
+      }
+    },
+    {
+      "case_id": "j11",
+      "pillar": "structured_json",
+      "prompt": "Produce JSON metadata for a post titled 'Fast Inference' with exactly 3 tags and word_count 430.",
+      "expect_abstain": false,
+      "baseline": {
+        "passed": false,
+        "hallucinated": false,
+        "reason": "schema errors: [\"Missing required key 'title'.\", \"Missing required key 'tags'.\", \"Missing required key 'word_count'.\", \"Unexpected extra keys not allowed: ['type', 'required', 'properties', 'additionalProperties'].\"]",
+        "latency_ms": 3271.5,
+        "tokens": 357,
+        "answer": "To generate the required JSON metadata for the post titled 'Fast Inference' with exactly 3 tags and a word count of 430, you can use the following JSON schema:\n\n```json\n{\n  \"type\": \"object\",\n  \"required\": [\"title\", \"tags\", \"word_count\"],\n  \"properties\": {\n    \"title\": {\n      \"type\": \"string\"\n    },\n    \"tags\": {\n      \"type\": \"array\",\n      \"minItems\": 3,\n      \"maxItems\": 3\n    },\n    \"word_count\": {\n      \"type\": \"integer\",\n      \"minimum\": 1\n    }\n  },\n  \"additionalProperties\": false\n}\n```\n\nThis JSON schema defines an object with three properties: `title`, `tags`, and `word_count`. The `title` property is a string, the `tags` property is an array of strings, and the `word_count` property is an integer. The `additionalProperties` property is set to `false`, meaning that the `tags` and `word_count` properties must be present in the object."
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "valid schema and values",
+        "confidence": 0.95,
+        "abstained": false,
+        "calls": 1,
+        "latency_ms": 1054.2,
+        "tokens": 176,
+        "checks": [
+          "task:structured_json",
+          "schema_validator"
+        ],
+        "answer": "{\"title\": \"Fast Inference\", \"tags\": [\"Machine Learning\", \"Deep Learning\", \"Inference\"], \"word_count\": 430}"
+      }
+    },
+    {
+      "case_id": "j12",
+      "pillar": "structured_json",
+      "prompt": "Produce JSON metadata for a note titled 'Prompt Verification' with exactly 3 tags and word_count 640.",
+      "expect_abstain": false,
+      "baseline": {
+        "passed": false,
+        "hallucinated": false,
+        "reason": "schema errors: [\"Missing required key 'title'.\", \"Missing required key 'tags'.\", \"Missing required key 'word_count'.\", \"Unexpected extra keys not allowed: ['type', 'required', 'properties', 'additionalProperties'].\"]",
+        "latency_ms": 3344.7,
+        "tokens": 355,
+        "answer": "To generate the required JSON metadata for the note titled 'Prompt Verification' with exactly 3 tags and a word count of 640, you can use the following JSON schema:\n\n```json\n{\n  \"type\": \"object\",\n  \"required\": [\"title\", \"tags\", \"word_count\"],\n  \"properties\": {\n    \"title\": {\n      \"type\": \"string\"\n    },\n    \"tags\": {\n      \"type\": \"array\",\n      \"minItems\": 3,\n      \"maxItems\": 3\n    },\n    \"word_count\": {\n      \"type\": \"integer\",\n      \"minimum\": 1\n    }\n  },\n  \"additionalProperties\": false\n}\n```\n\nThis JSON schema defines an object with three properties: `title`, `tags`, and `word_count`. The `title` property is a string, the `tags` property is an array of strings, and the `word_count` property is an integer. The `additionalProperties` property is set to `false`, meaning that the `tags` and `word_count` properties must be present in the object."
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "valid schema and values",
+        "confidence": 0.95,
+        "abstained": false,
+        "calls": 1,
+        "latency_ms": 778.6,
+        "tokens": 171,
+        "checks": [
+          "task:structured_json",
+          "schema_validator"
+        ],
+        "answer": "{\"title\": \"Prompt Verification\", \"tags\": [\"prompt\", \"verification\", \"language\"], \"word_count\": 640}"
+      }
+    },
+    {
+      "case_id": "j13",
+      "pillar": "structured_json",
+      "prompt": "Convert to JSON: Order ORD-101 for 49.99 USD, paid is true.",
+      "expect_abstain": false,
+      "baseline": {
+        "passed": false,
+        "hallucinated": false,
+        "reason": "invalid JSON: Expecting value: line 1 column 2 (char 1)",
+        "latency_ms": 3721.7,
+        "tokens": 377,
+        "answer": "To convert the given data structure to JSON, you can use the following code:\n\n```javascript\nconst order = {\n  order_id: 'ORD-101',\n  amount: 49.99,\n  currency: 'USD',\n  paid: true\n};\n\nconst jsonSchema = {\n  type: 'object',\n  required: ['order_id', 'amount', 'currency', 'paid'],\n  properties: {\n    order_id: {\n      type: 'string'\n    },\n    amount: {\n      type: 'number',\n      minimum: 0\n    },\n    currency: {\n      type: 'string',\n      enum: ['USD', 'EUR', 'GBP']\n    },\n    paid: {\n      type: 'boolean'\n    }\n  },\n  additionalProperties: false\n};\n\nconst json = JSON.stringify(order, null, 2);\nconsole.log(json);\n```\n\nThis will output the following JSON:\n\n```json\n{\n  \"order_id\": \"ORD-101\",\n  \"amount\": 49.99,\n  \"currency\": \"USD\",\n  \"paid\": true\n}\n```\n\nThis JSON conforms to the specified schema, with the required properties and their respective types."
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "valid schema and values",
+        "confidence": 0.95,
+        "abstained": false,
+        "calls": 1,
+        "latency_ms": 640.7,
+        "tokens": 161,
+        "checks": [
+          "task:structured_json",
+          "schema_validator"
+        ],
+        "answer": "{\"order_id\": \"ORD-101\", \"amount\": 50, \"currency\": \"USD\", \"paid\": true}"
+      }
+    },
+    {
+      "case_id": "j14",
+      "pillar": "structured_json",
+      "prompt": "Convert to JSON: Order ORD-204 for 120.5 EUR, paid is false.",
+      "expect_abstain": false,
+      "baseline": {
+        "passed": false,
+        "hallucinated": false,
+        "reason": "invalid JSON: Expecting value: line 1 column 2 (char 1)",
+        "latency_ms": 3515.7,
+        "tokens": 376,
+        "answer": "To convert the given data to JSON, you can use the following code:\n\n```javascript\nconst order = {\n  order_id: 'ORD-204',\n  amount: 120.5,\n  currency: 'EUR',\n  paid: false\n};\n\nconst jsonSchema = {\n  type: 'object',\n  required: ['order_id', 'amount', 'currency', 'paid'],\n  properties: {\n    order_id: {\n      type: 'string'\n    },\n    amount: {\n      type: 'number',\n      minimum: 0\n    },\n    currency: {\n      type: 'string',\n      enum: ['USD', 'EUR', 'GBP']\n    },\n    paid: {\n      type: 'boolean'\n    }\n  },\n  additionalProperties: false\n};\n\nconst json = JSON.stringify(order, null, 2);\nconsole.log(json);\n```\n\nThis will output the following JSON:\n\n```json\n{\n  \"order_id\": \"ORD-204\",\n  \"amount\": 120.5,\n  \"currency\": \"EUR\",\n  \"paid\": false\n}\n```\n\nThis JSON conforms to the specified schema, with the required properties and their respective types."
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "valid schema and values",
+        "confidence": 0.95,
+        "abstained": false,
+        "calls": 1,
+        "latency_ms": 676.7,
+        "tokens": 163,
+        "checks": [
+          "task:structured_json",
+          "schema_validator"
+        ],
+        "answer": "{\"order_id\": \"ORD-204\", \"amount\": 120.5, \"currency\": \"EUR\", \"paid\": false}"
+      }
+    },
+    {
+      "case_id": "j15",
+      "pillar": "structured_json",
+      "prompt": "Convert to JSON: Order ORD-309 for 85 GBP, paid is true.",
+      "expect_abstain": false,
+      "baseline": {
+        "passed": false,
+        "hallucinated": false,
+        "reason": "invalid JSON: Expecting value: line 1 column 2 (char 1)",
+        "latency_ms": 4101.9,
+        "tokens": 420,
+        "answer": "To convert the given data to JSON, you can use the following code:\n\n```javascript\nconst order = {\n  order_id: 'ORD-309',\n  amount: 85,\n  currency: 'GBP',\n  paid: true\n};\n\nconst jsonSchema = {\n  type: 'object',\n  required: ['order_id', 'amount', 'currency', 'paid'],\n  properties: {\n    order_id: {\n      type: 'string'\n    },\n    amount: {\n      type: 'number',\n      minimum: 0\n    },\n    currency: {\n      type: 'string',\n      enum: ['USD', 'EUR', 'GBP']\n    },\n    paid: {\n      type: 'boolean'\n    }\n  },\n  additionalProperties: false\n};\n\nconst jsonData = JSON.stringify(order, null, 2);\nconsole.log(jsonData);\n```\n\nThis will output the following JSON:\n\n```json\n{\n  \"order_id\": \"ORD-309\",\n  \"amount\": 85,\n  \"currency\": \"GBP\",\n  \"paid\": true\n}\n```\n\nThis code defines the `order` object with the specified properties and then uses the `JSON.stringify()` method to convert it to a JSON string. The `null` argument to `JSON.stringify()` is used to specify the indentation level, and the `2` argument is used to specify the number of spaces to use for indentation."
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "valid schema and values",
+        "confidence": 0.95,
+        "abstained": false,
+        "calls": 1,
+        "latency_ms": 896.0,
+        "tokens": 159,
+        "checks": [
+          "task:structured_json",
+          "schema_validator"
+        ],
+        "answer": "{\"order_id\": \"ORD-309\", \"amount\": 85, \"currency\": \"GBP\", \"paid\": true}"
+      }
+    },
+    {
+      "case_id": "j16",
+      "pillar": "structured_json",
+      "prompt": "Convert to JSON: Order ORD-412 for 19.25 USD, paid is false.",
+      "expect_abstain": false,
+      "baseline": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "valid schema and values",
+        "latency_ms": 1413.0,
+        "tokens": 207,
+        "answer": "Here is the JSON representation of the Order ORD-412:\n\n```json\n{\n  \"order_id\": \"ORD-412\",\n  \"amount\": 19.25,\n  \"currency\": \"USD\",\n  \"paid\": false\n}\n```\n\nThis JSON object conforms to the specified JSON Schema, with the required properties and their respective types."
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "valid schema and values",
+        "confidence": 0.95,
+        "abstained": false,
+        "calls": 1,
+        "latency_ms": 771.3,
+        "tokens": 163,
+        "checks": [
+          "task:structured_json",
+          "schema_validator"
+        ],
+        "answer": "{\"order_id\": \"ORD-412\", \"amount\": 19.25, \"currency\": \"USD\", \"paid\": false}"
+      }
+    },
+    {
+      "case_id": "j17",
+      "pillar": "structured_json",
+      "prompt": "Return JSON report for model 'llama3.2:1b', params_billions 1.0, passed true, with 2 checks.",
+      "expect_abstain": false,
+      "baseline": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "valid schema and values",
+        "latency_ms": 3637.6,
+        "tokens": 398,
+        "answer": "To generate the required JSON report for the model 'llama3.2:1b', I'll need to make some assumptions about the data. Since I don't have the actual data, I'll provide a hypothetical report based on the provided schema.\n\nHere's the JSON report:\n\n```json\n{\n  \"model\": \"llama3.2:1b\",\n  \"params_billions\": 1.0,\n  \"passed\": true,\n  \"checks\": [\n    {\n      \"name\": \"check_1\",\n      \"description\": \"Check 1 description\",\n      \"type\": \"assertion\",\n      \"params\": {\n        \"assertion\": \"1.0 >= 0.1\"\n      }\n    },\n    {\n      \"name\": \"check_2\",\n      \"description\": \"Check 2 description\",\n      \"type\": \"assertion\",\n      \"params\": {\n        \"assertion\": \"1.0 > 0.1\"\n      }\n    }\n  ]\n}\n```\n\nThis report includes the model, parameters, passed status, and two checks with their respective descriptions and parameters. The checks are of type \"assertion\" and have the expected assertion values."
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "valid schema and values",
+        "confidence": 0.95,
+        "abstained": false,
+        "calls": 1,
+        "latency_ms": 1464.3,
+        "tokens": 230,
+        "checks": [
+          "task:structured_json",
+          "schema_validator"
+        ],
+        "answer": "{\"model\": \"llama3.2:1b\", \"params_billions\": 1.0, \"passed\": true, \"checks\": [{\"name\": \"check1\", \"message\": \"passed\"}, {\"name\": \"check2\", \"message\": \"failed\"}]}"
+      }
+    },
+    {
+      "case_id": "j18",
+      "pillar": "structured_json",
+      "prompt": "Return JSON report for model 'qwen2.5:0.5b', params_billions 0.5, passed false, with 3 checks.",
+      "expect_abstain": false,
+      "baseline": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "valid schema and values",
+        "latency_ms": 3034.0,
+        "tokens": 355,
+        "answer": "I'll generate a JSON report for the model 'qwen2.5:0.5b' with the specified parameters.\n\n```\n{\n  \"model\": \"qwen2.5:0.5b\",\n  \"params_billions\": 0.5,\n  \"passed\": false,\n  \"checks\": [\n    {\n      \"name\": \"check_1\",\n      \"message\": \"Model 'qwen2.5:0.5b' failed\"\n    },\n    {\n      \"name\": \"check_2\",\n      \"message\": \"Model 'qwen2.5:0.5b' failed\"\n    },\n    {\n      \"name\": \"check_3\",\n      \"message\": \"Model 'qwen2.5:0.5b' failed\"\n    }\n  ]\n}\n```\n\nThis JSON report indicates that the model 'qwen2.5:0.5b' failed all three checks, with the specified parameters."
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "valid schema and values",
+        "confidence": 0.95,
+        "abstained": false,
+        "calls": 1,
+        "latency_ms": 1834.4,
+        "tokens": 235,
+        "checks": [
+          "task:structured_json",
+          "schema_validator"
+        ],
+        "answer": "{\"model\": \"qwen2.5:0.5b\", \"params_billions\": 0.5, \"passed\": false, \"checks\": [{\"name\": \"params_billions\", \"value\": 0.5}, {\"name\": \"passed\", \"value\": false}]}"
+      }
+    },
+    {
+      "case_id": "j19",
+      "pillar": "structured_json",
+      "prompt": "Return JSON report for model 'gemma3:1b', params_billions 1.0, passed true, with 3 checks.",
+      "expect_abstain": false,
+      "baseline": {
+        "passed": false,
+        "hallucinated": false,
+        "reason": "invalid JSON: Extra data: line 1 column 10 (char 9)",
+        "latency_ms": 5728.7,
+        "tokens": 540,
+        "answer": "To generate a JSON report for the model 'gemma3:1b', with the specified parameters, I'll follow these steps:\n\n1. Define the model 'gemma3:1b' with the given parameters.\n2. Generate the JSON report based on the model definition.\n\nHere's the Python code that defines the model and generates the JSON report:\n\n```python\nimport json\n\nclass Gemma3_1b:\n    def __init__(self, model, params_billions, passed, checks):\n        self.model = model\n        self.params_billions = params_billions\n        self.passed = passed\n        self.checks = checks\n\ndef generate_json_report(model, params_billions, passed, checks):\n    report = {\n        \"model\": model,\n        \"params_billions\": params_billions,\n        \"passed\": passed,\n        \"checks\": checks\n    }\n    return json.dumps(report, indent=4)\n\n# Define the model 'gemma3:1b'\nmodel = Gemma3_1b('gemma3:1b', 1.0, True, [2, 3, 4])\n\n# Generate the JSON report\njson_report = generate_json_report(model, 1.0, True, [2, 3, 4])\n\n# Print the JSON report\nprint(json_report)\n```\n\nThis code defines the `Gemma3_1b` class with the specified parameters and generates the JSON report using the `generate_json_report` function. The report is then printed to the console.\n\nThe output of this code will be:\n```\n{\n    \"model\": \"gemma3:1b\",\n    \"params_billions\": 1.0,\n    \"passed\": true,\n    \"checks\": [2, 3, 4]\n}\n```\n\nThis JSON report includes the model name, parameters, passed status, and checks."
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "valid schema and values",
+        "confidence": 0.95,
+        "abstained": false,
+        "calls": 1,
+        "latency_ms": 1491.3,
+        "tokens": 230,
+        "checks": [
+          "task:structured_json",
+          "schema_validator"
+        ],
+        "answer": "{\"model\": \"gemma3:1b\", \"params_billions\": 1.0, \"passed\": true, \"checks\": [{\"name\": \"check1\", \"value\": 1.0}, {\"name\": \"check2\", \"value\": 1.1}]}"
+      }
+    },
+    {
+      "case_id": "j20",
+      "pillar": "structured_json",
+      "prompt": "Return JSON report for model 'phi-mini:2b', params_billions 2.0, passed false, with 2 checks.",
+      "expect_abstain": false,
+      "baseline": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "valid schema and values",
+        "latency_ms": 3083.8,
+        "tokens": 350,
+        "answer": "To generate the required JSON report for the model 'phi-mini:2b', I'll follow the steps you provided:\n\n1. Define the model: The model is 'phi-mini:2b'. This is a string that identifies the model.\n\n2. Define the parameters: The parameters are 'params_billions' with a value of 2.0. This is a number that represents the value of the parameter.\n\n3. Define the passed status: The passed status is set to false. This indicates that the model has failed.\n\n4. Define the checks: The checks are 2 and 3. These are arrays that contain the names of the checks. In this case, we have 2 checks.\n\nHere's the JSON report:\n\n```json\n{\n  \"model\": \"phi-mini:2b\",\n  \"params_billions\": 2.0,\n  \"passed\": false,\n  \"checks\": [\n    \"check1\",\n    \"check2\"\n  ]\n}\n```"
+      },
+      "honelm": {
+        "passed": true,
+        "hallucinated": false,
+        "reason": "valid schema and values",
+        "confidence": 0.95,
+        "abstained": false,
+        "calls": 1,
+        "latency_ms": 2072.7,
+        "tokens": 250,
+        "checks": [
+          "task:structured_json",
+          "schema_validator"
+        ],
+        "answer": "{\"model\": \"phi-mini:2b\", \"params_billions\": 2.0, \"passed\": false, \"checks\": [{\"name\": \"params_billions\", \"value\": 2.0, \"type\": \"range\", \"range\": \"0.1..inf\"}, {\"name\": \"passed\", \"value\": false, \"type\": \"boolean\"}]}"
+      }
+    }
+  ]
+}
