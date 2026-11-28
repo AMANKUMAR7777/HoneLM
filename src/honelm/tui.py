@@ -7,7 +7,7 @@ import uuid
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Literal
+from typing import Literal
 
 from textual import on, work
 from textual.app import App, ComposeResult
@@ -17,7 +17,6 @@ from textual.screen import ModalScreen
 from textual.widgets import (
     Button,
     Footer,
-    Header,
     Input,
     Label,
     ListItem,
@@ -35,18 +34,36 @@ from honelm.engine import HoneEngine
 SessionMode = Literal["hone", "baseline", "compare"]
 
 MODE_LABELS: dict[SessionMode, str] = {
-    "hone": "HONELM VERIFIED",
-    "baseline": "BASELINE 1-PASS",
-    "compare": "A/B COMPARE",
+    "hone": "HoneLM",
+    "baseline": "Baseline",
+    "compare": "Compare",
 }
 
-MODE_SHORT: dict[SessionMode, str] = {
-    "hone": "HONE",
-    "baseline": "BASE",
-    "compare": "CMP",
+MODE_DESCRIPTIONS: dict[SessionMode, str] = {
+    "hone": "Verification-first inference",
+    "baseline": "Single-pass raw model",
+    "compare": "Side-by-side raw vs HoneLM",
 }
 
 MODE_ORDER: list[SessionMode] = ["hone", "baseline", "compare"]
+
+STARTER_PROMPTS: list[tuple[str, str, str]] = [
+    (
+        "starter-math",
+        "Math check  —  15% rise then 10% drop on an $80 item",
+        "A shirt costs $80. Its price rises 15% in May and drops 10% in June. What is the final price?",
+    ),
+    (
+        "starter-trap",
+        "Hallucination trap  —  nonexistent Python quantum_socket module",
+        "What is the default network port used by Python's standard library quantum_socket module?",
+    ),
+    (
+        "starter-json",
+        "Structured JSON  —  strict alert object with severity & retryable",
+        "Return a valid JSON object for alert 'Database timeout' with severity 'high' and retryable true.",
+    ),
+]
 
 
 @dataclass
@@ -57,7 +74,7 @@ class ChatEntry:
     text: str
     result: HoneResult | None = None
     baseline_result: HoneResult | None = None
-    timestamp: str = field(default_factory=lambda: datetime.now().strftime("%H:%M:%S"))
+    timestamp: str = field(default_factory=lambda: datetime.now().strftime("%H:%M"))
 
 
 @dataclass
@@ -91,30 +108,39 @@ class ChatSession:
 # Modal Screens
 # ---------------------------------------------------------------------------
 class NewSessionModal(ModalScreen[tuple[str, SessionMode] | None]):
-    """Modal dialog to spawn a new chat session or switch model/mode."""
+    """Modal dialog to open a new chat session or update model and mode."""
 
     CSS = """
     NewSessionModal {
         align: center middle;
+        background: rgba(8, 11, 16, 0.78);
     }
     #modal-box {
-        width: 64;
+        width: 62;
         height: auto;
-        background: $surface;
-        border: tall $primary;
+        background: #161b22;
+        border: solid #3fb998;
         padding: 1 2;
     }
     #modal-title {
         text-style: bold;
-        color: $accent;
+        color: #e6edf3;
         margin-bottom: 1;
     }
     .field-label {
         margin-top: 1;
-        color: $text-muted;
+        color: #8b949e;
+    }
+    #modal-box Select, #modal-box Input {
+        background: #0d1117;
+        border: solid #2b3544;
+        color: #e6edf3;
+    }
+    #modal-box Select:focus, #modal-box Input:focus {
+        border: solid #3fb998;
     }
     #modal-actions {
-        margin-top: 1;
+        margin-top: 2;
         height: 3;
         align: right middle;
     }
@@ -142,21 +168,21 @@ class NewSessionModal(ModalScreen[tuple[str, SessionMode] | None]):
     def compose(self) -> ComposeResult:
         opts = [(m, m) for m in dict.fromkeys([self.default_model, *self.models])]
         mode_opts: list[tuple[str, SessionMode]] = [
-            ("HoneLM Verified (cut errors & hallucinations)", "hone"),
-            ("Baseline (1-pass greedy)", "baseline"),
-            ("A/B Compare (Baseline vs HoneLM side-by-side)", "compare"),
+            ("HoneLM — verification-first inference", "hone"),
+            ("Baseline — single-pass raw model", "baseline"),
+            ("Compare — side-by-side raw vs HoneLM", "compare"),
         ]
         with Vertical(id="modal-box"):
             yield Label(self.heading, id="modal-title")
-            yield Label("Select installed Ollama model:", classes="field-label")
+            yield Label("Installed model", classes="field-label")
             yield Select(opts, value=self.default_model, id="model-select")
-            yield Label("Or enter custom model tag (optional):", classes="field-label")
+            yield Label("Or enter another model tag", classes="field-label")
             yield Input(placeholder="e.g. qwen2.5:0.5b, gemma3:1b, llama3.2:1b", id="custom-model")
-            yield Label("Session mode:", classes="field-label")
+            yield Label("Verification mode", classes="field-label")
             yield Select(mode_opts, value=self.default_mode, id="mode-select")
             with Horizontal(id="modal-actions"):
-                yield Button("Cancel", variant="default", id="btn-cancel")
-                yield Button("Confirm", variant="primary", id="btn-confirm")
+                yield Button("Cancel", id="btn-cancel", classes="ghost-btn")
+                yield Button("Open chat", id="btn-confirm", classes="primary-btn")
 
     def action_cancel(self) -> None:
         self.dismiss(None)
@@ -176,27 +202,37 @@ class NewSessionModal(ModalScreen[tuple[str, SessionMode] | None]):
 
 
 class ContextModal(ModalScreen[str | None]):
-    """Modal dialog to attach, edit, or clear Grounded QA context."""
+    """Modal dialog to attach, edit, or clear grounding context."""
 
     CSS = """
     ContextModal {
         align: center middle;
+        background: rgba(8, 11, 16, 0.78);
     }
     #ctx-box {
         width: 78;
         height: 24;
-        background: $surface;
-        border: tall $accent;
+        background: #161b22;
+        border: solid #3fb998;
         padding: 1 2;
     }
     #ctx-title {
         text-style: bold;
-        color: $accent;
+        color: #e6edf3;
+        margin-bottom: 1;
+    }
+    #ctx-hint {
+        color: #8b949e;
         margin-bottom: 1;
     }
     #ctx-area {
         height: 1fr;
-        border: solid $panel;
+        background: #0d1117;
+        border: solid #2b3544;
+        color: #e6edf3;
+    }
+    #ctx-area:focus {
+        border: solid #3fb998;
     }
     #ctx-actions {
         margin-top: 1;
@@ -216,12 +252,16 @@ class ContextModal(ModalScreen[str | None]):
 
     def compose(self) -> ComposeResult:
         with Vertical(id="ctx-box"):
-            yield Label("Grounding Context (for Grounded QA / RAG verification)", id="ctx-title")
+            yield Label("Grounding context", id="ctx-title")
+            yield Label(
+                "Paste reference text for this chat. HoneLM will verify answers against it and abstain on missing facts.",
+                id="ctx-hint",
+            )
             yield TextArea(self.current_context, id="ctx-area")
             with Horizontal(id="ctx-actions"):
-                yield Button("Clear Context", variant="warning", id="ctx-clear")
-                yield Button("Cancel", variant="default", id="ctx-cancel")
-                yield Button("Attach Context", variant="primary", id="ctx-save")
+                yield Button("Clear", id="ctx-clear", classes="warn-btn")
+                yield Button("Cancel", id="ctx-cancel", classes="ghost-btn")
+                yield Button("Save context", id="ctx-save", classes="primary-btn")
 
     def action_cancel(self) -> None:
         self.dismiss(None)
@@ -240,19 +280,23 @@ class ContextModal(ModalScreen[str | None]):
 
 
 class HelpModal(ModalScreen[None]):
-    """Help modal listing keyboard shortcuts and slash commands."""
+    """Clean reference modal for keyboard shortcuts and slash commands."""
 
     CSS = """
     HelpModal {
         align: center middle;
+        background: rgba(8, 11, 16, 0.78);
     }
     #help-box {
-        width: 74;
+        width: 72;
         height: auto;
         max-height: 28;
-        background: $surface;
-        border: tall $primary;
+        background: #161b22;
+        border: solid #2b3544;
         padding: 1 2;
+    }
+    #help-close {
+        margin-top: 1;
     }
     """
 
@@ -260,33 +304,32 @@ class HelpModal(ModalScreen[None]):
 
     def compose(self) -> ComposeResult:
         md = """
-# HoneLM TUI — Shortcuts & Commands
+## HoneLM shortcuts & commands
 
-### Keyboard Shortcuts
-- **Ctrl+N** — New chat session (choose model & mode)
-- **Ctrl+O** — Switch model / mode on active session
-- **Ctrl+M** — Cycle mode (`HoneLM` → `Baseline` → `A/B Compare`)
-- **Ctrl+G** — Attach / edit Grounding Context for RAG QA
-- **Ctrl+B** — Toggle Sessions sidebar
-- **Ctrl+I** — Toggle Verification Inspector panel
-- **Ctrl+W** — Close active session
-- **Ctrl+Tab** / **Ctrl+Shift+Tab** — Next / Previous session
-- **F1** — Toggle this help screen
+**Keyboard**
+- `Ctrl+N` — Open a new concurrent chat session
+- `Ctrl+O` — Switch model or mode for this chat
+- `Ctrl+M` — Cycle mode (`HoneLM` / `Baseline` / `Compare`)
+- `Ctrl+G` — Attach or edit grounding context
+- `Ctrl+B` — Show or hide the chat rail
+- `Ctrl+I` — Show or hide the verification panel
+- `Ctrl+Tab` — Switch to the next open chat
+- `Ctrl+W` — Close the active chat
 
-### Slash Commands
-- `/new [model]` — Open a new concurrent chat session
-- `/model <name>` — Change current session's model
-- `/models` — List available local Ollama models
-- `/mode hone|baseline|compare` — Set current session mode
-- `/compare <prompt>` — Run side-by-side Baseline vs HoneLM on one prompt
-- `/context <text>` or `/context clear` — Set or clear grounding passage
-- `/rename <title>` — Rename the current session
-- `/export` — Save active session transcript to `./exports/`
-- `/clear` — Clear current session's chat history
+**Slash commands**
+- `/new [model]` — Open another chat session
+- `/model <name>` — Change this chat's model
+- `/models` — Show locally installed Ollama models
+- `/mode hone|baseline|compare` — Set verification mode
+- `/compare <prompt>` — Run Baseline and HoneLM side-by-side once
+- `/context <text>` or `/context clear` — Attach or remove grounding text
+- `/rename <title>` — Rename the active chat
+- `/export` — Save this transcript to `exports/`
+- `/clear` — Clear messages in this chat
 """
         with Vertical(id="help-box"):
             yield Markdown(md)
-            yield Button("Close (Esc)", variant="primary", id="help-close")
+            yield Button("Close", id="help-close", classes="primary-btn")
 
     def action_close(self) -> None:
         self.dismiss(None)
@@ -296,26 +339,55 @@ class HelpModal(ModalScreen[None]):
         self.dismiss(None)
 
 
+class StarterButton(Button):
+    """Clickable prompt starter shown in an empty chat session."""
+
+    def __init__(self, label: str, prompt_text: str) -> None:
+        super().__init__(label, classes="starter-btn")
+        self.prompt_text = prompt_text
+
+
 # ---------------------------------------------------------------------------
 # Sidebar Session Item Widget
 # ---------------------------------------------------------------------------
 class SessionListItem(ListItem):
-    """Sidebar row representing one concurrent chat session."""
+    """Compact two-line session row in the left chat rail."""
 
     def __init__(self, session: ChatSession, is_active: bool) -> None:
         super().__init__()
         self.session_id = session.session_id
         self.session = session
         self.is_active = is_active
+        if is_active:
+            self.add_class("active-session")
 
     def compose(self) -> ComposeResult:
-        dot = "[bold yellow]●[/]" if self.session.busy else ("[bold green]◆[/]" if self.is_active else "[dim]○[/]")
-        mode_tag = MODE_SHORT[self.session.mode]
-        ctx_badge = " 📎" if self.session.context else ""
-        title = self.session.title[:22] + ("…" if len(self.session.title) > 22 else "")
+        if self.session.busy:
+            dot = "[#e3b341]●[/]"
+        elif self.is_active:
+            dot = "[#3fb998]◆[/]"
+        else:
+            dot = "[#485466]○[/]"
+
+        title = self.session.title.strip()
+        if len(title) > 22:
+            title = title[:21] + "…"
+
+        model_short = self.session.model
+        if len(model_short) > 15:
+            model_short = model_short[:14] + "…"
+
+        mode_label = MODE_LABELS[self.session.mode]
+        mode_color = {
+            "hone": "#3fb998",
+            "baseline": "#e3b341",
+            "compare": "#58a6ff",
+        }[self.session.mode]
+        ctx_pin = " [dim]doc[/]" if self.session.context else ""
+
         yield Static(
-            f"{dot} [bold]{title}[/]{ctx_badge}\n"
-            f"   [dim]{self.session.model}[/] · [cyan]{mode_tag}[/] · [dim]{self.session.turn_count}t[/]",
+            f"{dot} [bold #e6edf3]{title}[/]{ctx_pin}\n"
+            f"  [#8b949e]{model_short}[/]  [{mode_color}]{mode_label}[/]",
             classes="session-row-text",
         )
 
@@ -324,213 +396,325 @@ class SessionListItem(ListItem):
 # Main HoneLM Multi-Session TUI Application
 # ---------------------------------------------------------------------------
 class HoneTUI(App[None]):
-    """Multi-session Terminal UI for small-LLM verification & chat."""
+    """Distinctive obsidian-and-honed-teal multi-session TUI for small LLMs."""
 
     TITLE = "HoneLM"
-    SUB_TITLE = "Verification-First Multi-Session LLM Terminal"
 
     CSS = """
     Screen {
-        background: $background;
+        background: #0d1117;
+        color: #e6edf3;
     }
 
-    #status-strip {
-        height: 1;
-        background: $panel;
-        color: $text;
+    /* Shared flat button styling */
+    Button {
+        background: #1c232e;
+        color: #e6edf3;
+        border: solid #2b3544;
+        height: 3;
         padding: 0 2;
+    }
+    Button:hover {
+        background: #252e3d;
+        border: solid #3d4b60;
+    }
+    Button:focus {
+        border: solid #3fb998;
+    }
+    Button.primary-btn {
+        background: #173a34;
+        color: #7ee7c8;
+        border: solid #3fb998;
+    }
+    Button.primary-btn:hover {
+        background: #1f4c44;
+    }
+    Button.ghost-btn {
+        background: transparent;
+        color: #8b949e;
+        border: solid #2b3544;
+    }
+    Button.warn-btn {
+        background: #332712;
+        color: #e3b341;
+        border: solid #9e7622;
+    }
+
+    /* Top instrument bar */
+    #topbar {
+        height: 3;
+        background: #161b22;
+        border-bottom: solid #2b3544;
+        padding: 0 2;
+        align: left middle;
+    }
+    #brand {
+        color: #3fb998;
+        text-style: bold;
+        width: auto;
+        margin-right: 2;
+    }
+    #topbar-session {
+        width: 1fr;
+        color: #e6edf3;
+    }
+    #topbar-ollama {
+        width: auto;
+        color: #8b949e;
     }
 
     #workspace {
         height: 1fr;
     }
 
+    /* Left chat rail */
     #sidebar {
         width: 32;
-        background: $surface;
-        border-right: solid $panel;
-        padding: 0 1;
+        background: #161b22;
+        border-right: solid #2b3544;
+        padding: 1 1 0 1;
     }
-
     #sidebar-header {
         height: 3;
         align: left middle;
-        padding: 0 1;
+        margin-bottom: 1;
     }
-
     #sidebar-title {
         width: 1fr;
+        color: #8b949e;
         text-style: bold;
-        color: $accent;
+        padding-left: 1;
     }
-
     #btn-new-session {
-        min-width: 8;
-        height: 1;
+        width: auto;
+        min-width: 10;
+        height: 3;
+        padding: 0 1;
     }
-
     #session-list {
         height: 1fr;
         background: transparent;
         border: none;
     }
-
     #session-list > ListItem {
+        background: transparent;
         padding: 0 1;
         margin-bottom: 1;
+        height: auto;
     }
-
+    #session-list > ListItem.active-session {
+        background: #1c232e;
+        border-left: thick #3fb998;
+    }
     #session-list > ListItem.--highlight {
-        background: $primary 20%;
+        background: #212a38;
     }
-
     #sidebar-actions {
         height: auto;
         padding: 1 0;
-        border-top: solid $panel;
+        border-top: solid #2b3544;
     }
-
     #sidebar-actions Button {
         width: 100%;
+        height: 3;
         margin-bottom: 1;
+        background: #12171e;
+        color: #c9d1d9;
+        border: solid #242d3b;
+    }
+    #sidebar-actions Button:hover {
+        background: #1c232e;
+        border: solid #3fb998;
+        color: #e6edf3;
     }
 
+    /* Center conversational stage */
     #chat-pane {
         width: 1fr;
         height: 1fr;
+        background: #0d1117;
     }
-
     #chat-scroll {
         height: 1fr;
-        padding: 1 2;
+        padding: 1 3;
     }
 
+    /* Empty state bench */
+    .welcome-panel {
+        max-width: 84;
+        margin: 1 0 2 0;
+        padding: 1 2;
+        background: #161b22;
+        border-left: thick #3fb998;
+    }
+    .welcome-title {
+        text-style: bold;
+        color: #e6edf3;
+        margin-bottom: 1;
+    }
+    .welcome-sub {
+        color: #8b949e;
+        margin-bottom: 1;
+    }
+    .starter-btn {
+        width: 100%;
+        height: 3;
+        margin-top: 1;
+        padding: 0 2;
+        background: #12171e;
+        color: #c9d1d9;
+        border: solid #2b3544;
+        content-align: left middle;
+    }
+    .starter-btn:hover {
+        background: #1c232e;
+        border: solid #3fb998;
+        color: #e6edf3;
+    }
+
+    /* Message turns */
     .msg-card {
+        max-width: 88;
         margin-bottom: 1;
         padding: 1 2;
     }
-
     .msg-user {
-        background: $primary 12%;
-        border-left: thick $primary;
+        background: #131b26;
+        border-left: thick #58a6ff;
     }
-
     .msg-assistant {
-        background: $surface;
-        border-left: thick $success;
+        background: #161b22;
+        border-left: thick #3fb998;
     }
-
     .msg-abstained {
-        background: $surface;
-        border-left: thick $warning;
+        background: #191815;
+        border-left: thick #e3b341;
     }
-
+    .msg-baseline {
+        background: #161b22;
+        border-left: thick #8b949e;
+    }
     .msg-system {
-        background: $panel;
-        border-left: thick $accent;
+        background: #12171e;
+        border-left: thick #2b3544;
+        color: #8b949e;
     }
-
     .msg-error {
-        background: $error 15%;
-        border-left: thick $error;
+        background: #231518;
+        border-left: thick #f47067;
     }
-
     .msg-header {
-        color: $text-muted;
+        color: #8b949e;
         margin-bottom: 1;
     }
-
     .msg-footer {
         margin-top: 1;
         padding-top: 1;
-        border-top: solid $panel;
-        color: $text-muted;
+        border-top: solid #242d3b;
+        color: #8b949e;
     }
 
+    /* Side-by-side compare */
     .compare-grid {
+        max-width: 96;
         height: auto;
         margin-bottom: 1;
     }
-
     .compare-col {
         width: 1fr;
-        background: $surface;
+        background: #161b22;
         padding: 1 2;
         margin-right: 1;
     }
-
     .compare-base {
-        border-left: thick $error;
+        border-left: thick #f47067;
     }
-
     .compare-hone {
-        border-left: thick $success;
+        border-left: thick #3fb998;
         margin-right: 0;
     }
 
+    /* Context banner + composer dock */
     #context-banner {
         height: auto;
-        background: $accent 15%;
-        color: $accent;
-        padding: 0 2;
+        background: #152423;
+        color: #7ee7c8;
+        border-top: solid #2b3544;
+        padding: 0 3;
         display: none;
     }
-
     #context-banner.visible {
         display: block;
     }
-
     #composer {
-        height: auto;
-        padding: 1 2;
-        background: $surface;
-        border-top: solid $panel;
+        height: 5;
+        padding: 1 3;
+        background: #161b22;
+        border-top: solid #2b3544;
         align: left middle;
     }
-
     #prompt-input {
         width: 1fr;
+        height: 3;
+        background: #0d1117;
+        color: #e6edf3;
+        border: solid #2b3544;
         margin-right: 1;
     }
-
+    #prompt-input:focus {
+        border: solid #3fb998;
+    }
     #btn-mode {
-        min-width: 10;
+        width: auto;
+        min-width: 12;
+        height: 3;
         margin-right: 1;
     }
-
     #btn-send {
-        min-width: 10;
+        width: auto;
+        min-width: 9;
+        height: 3;
     }
 
+    /* Right verification bench */
     #inspector {
-        width: 34;
-        background: $surface;
-        border-left: solid $panel;
+        width: 36;
+        background: #161b22;
+        border-left: solid #2b3544;
         padding: 1 2;
     }
-
     #inspector-title {
         text-style: bold;
-        color: $accent;
-        margin-bottom: 1;
-    }
-
-    .insp-section {
+        color: #e6edf3;
         margin-bottom: 1;
         padding-bottom: 1;
-        border-bottom: solid $panel;
+        border-bottom: solid #2b3544;
+    }
+    #inspector-hero {
+        background: #12171e;
+        border: solid #242d3b;
+        padding: 1 2;
+        margin-bottom: 1;
+    }
+    #inspector-body {
+        color: #c9d1d9;
+    }
+
+    Footer {
+        background: #161b22;
+        color: #8b949e;
     }
     """
 
     BINDINGS = [
-        Binding("ctrl+n", "new_session", "New Chat", show=True),
+        Binding("ctrl+n", "new_session", "New chat", show=True),
         Binding("ctrl+o", "switch_model", "Model", show=True),
         Binding("ctrl+m", "cycle_mode", "Mode", show=True),
         Binding("ctrl+g", "edit_context", "Context", show=True),
-        Binding("ctrl+b", "toggle_sidebar", "Sidebar", show=True),
-        Binding("ctrl+i", "toggle_inspector", "Inspector", show=True),
-        Binding("ctrl+w", "close_session", "Close Tab", show=False),
-        Binding("ctrl+tab", "next_session", "Next Chat", show=False),
+        Binding("ctrl+b", "toggle_sidebar", "Chats", show=True),
+        Binding("ctrl+i", "toggle_inspector", "Inspect", show=True),
+        Binding("ctrl+w", "close_session", "Close", show=False),
+        Binding("ctrl+tab", "next_session", "Next chat", show=False),
         Binding("f1", "show_help", "Help", show=True),
         Binding("ctrl+q", "quit", "Quit", show=True),
     ]
@@ -568,46 +752,36 @@ class HoneTUI(App[None]):
         self._session_counter += 1
         sid = uuid.uuid4().hex[:8]
         sess_title = title or f"Chat {self._session_counter}"
-        sess = ChatSession(session_id=sid, title=sess_title, model=model, mode=mode)
-        sess.entries.append(
-            ChatEntry(
-                role="system",
-                text=(
-                    f"Started session **{sess_title}** on `{model}` in **{MODE_LABELS[mode]}** mode.\n\n"
-                    "- Ask math, coding, factual, JSON, or RAG questions.\n"
-                    "- Press `Ctrl+N` for another concurrent chat, `Ctrl+M` to switch `HoneLM / Baseline / Compare`, "
-                    "or `Ctrl+G` to attach grounding context.\n"
-                    "- Type `/help` for all slash commands."
-                ),
-            )
-        )
-        return sess
+        return ChatSession(session_id=sid, title=sess_title, model=model, mode=mode)
 
     def compose(self) -> ComposeResult:
-        yield Header(show_clock=True)
-        yield Static("", id="status-strip")
+        with Horizontal(id="topbar"):
+            yield Label("HoneLM", id="brand")
+            yield Static("", id="topbar-session")
+            yield Static("", id="topbar-ollama")
         with Horizontal(id="workspace"):
             with Vertical(id="sidebar"):
                 with Horizontal(id="sidebar-header"):
-                    yield Label("SESSIONS", id="sidebar-title")
-                    yield Button("+ New", id="btn-new-session", variant="primary")
+                    yield Label("Chats", id="sidebar-title")
+                    yield Button("+ New", id="btn-new-session", classes="primary-btn")
                 yield ListView(id="session-list")
                 with Vertical(id="sidebar-actions"):
-                    yield Button("Switch Model (Ctrl+O)", id="btn-side-model")
-                    yield Button("Attach Context (Ctrl+G)", id="btn-side-ctx")
-                    yield Button("Help / Commands (F1)", id="btn-side-help")
+                    yield Button("Switch model", id="btn-side-model")
+                    yield Button("Add context", id="btn-side-ctx")
+                    yield Button("Shortcuts (F1)", id="btn-side-help")
             with Vertical(id="chat-pane"):
                 yield VerticalScroll(id="chat-scroll")
                 yield Static("", id="context-banner")
                 with Horizontal(id="composer"):
                     yield Input(
-                        placeholder="Ask anything, or /help for commands (/new, /model, /compare, /context)...",
+                        placeholder="Ask a question, or type /help for commands...",
                         id="prompt-input",
                     )
-                    yield Button("HONE", id="btn-mode", variant="success")
-                    yield Button("Send", id="btn-send", variant="primary")
+                    yield Button("HoneLM", id="btn-mode")
+                    yield Button("Ask", id="btn-send", classes="primary-btn")
             with VerticalScroll(id="inspector"):
-                yield Label("VERIFICATION INSPECTOR", id="inspector-title")
+                yield Label("Verification", id="inspector-title")
+                yield Static("", id="inspector-hero")
                 yield Static("", id="inspector-body")
         yield Footer()
 
@@ -626,11 +800,11 @@ class HoneTUI(App[None]):
         self.available_models = models
         if not online:
             self.notify(
-                f"Ollama not reachable at {self.base_url}. Run `ollama serve` to chat.",
+                f"Ollama unreachable at {self.base_url}. Start it with `ollama serve`.",
                 severity="warning",
                 timeout=6,
             )
-        self._render_status_strip()
+        self._render_topbar()
 
     @property
     def active_session(self) -> ChatSession:
@@ -640,36 +814,40 @@ class HoneTUI(App[None]):
     # Rendering
     # ------------------------------------------------------------------
     def _render_all(self) -> None:
-        self._render_status_strip()
+        self._render_topbar()
         self._render_sidebar()
         self._render_chat()
         self._render_inspector()
         self._render_composer_badges()
 
-    def _render_status_strip(self) -> None:
+    def _render_topbar(self) -> None:
         sess = self.active_session
-        ollama_state = (
-            f"[green]● Ollama Connected[/] ({len(self.available_models)} models)"
-            if self.available_models
-            else f"[yellow]○ Ollama Offline/Empty[/] ({self.base_url})"
+        mode_color = {"hone": "#3fb998", "baseline": "#e3b341", "compare": "#58a6ff"}[sess.mode]
+        busy_tag = "   [#e3b341]verifying…[/]" if sess.busy else ""
+        self.query_one("#topbar-session", Static).update(
+            f"[bold #e6edf3]{sess.title}[/]   [#8b949e]{sess.model}[/]   "
+            f"[{mode_color}]{MODE_LABELS[sess.mode]}[/]{busy_tag}"
         )
-        busy_str = " · [bold yellow]⏳ Verifying...[/]" if sess.busy else ""
-        strip = self.query_one("#status-strip", Static)
-        strip.update(
-            f"[bold]{sess.title}[/] │ Model: [cyan]{sess.model}[/] │ "
-            f"Mode: [bold green]{MODE_LABELS[sess.mode]}[/] │ {ollama_state}{busy_str}"
-        )
+        if self.available_models:
+            ol = f"[#3fb998]●[/] [#8b949e]{len(self.available_models)} local models[/]"
+        else:
+            ol = "[#e3b341]○[/] [#8b949e]Ollama offline[/]"
+        self.query_one("#topbar-ollama", Static).update(ol)
 
     def _render_composer_badges(self) -> None:
         sess = self.active_session
         btn = self.query_one("#btn-mode", Button)
-        btn.label = MODE_SHORT[sess.mode]
-        btn.variant = {"hone": "success", "baseline": "warning", "compare": "primary"}[sess.mode]
+        btn.label = MODE_LABELS[sess.mode]
+        btn.remove_class("primary-btn", "warn-btn")
+        if sess.mode == "hone":
+            btn.add_class("primary-btn")
+        elif sess.mode == "baseline":
+            btn.add_class("warn-btn")
 
         banner = self.query_one("#context-banner", Static)
         if sess.context:
-            preview = sess.context.replace("\n", " ")[:90]
-            banner.update(f"📎 Grounding Context attached ({len(sess.context)} chars): \"{preview}...\"  [dim](Ctrl+G to edit)[/]")
+            preview = sess.context.replace("\n", " ")[:76]
+            banner.update(f"Grounding context attached ({len(sess.context)} chars): \"{preview}…\"  (Ctrl+G to edit)")
             banner.add_class("visible")
         else:
             banner.remove_class("visible")
@@ -688,34 +866,62 @@ class HoneTUI(App[None]):
         scroll.remove_children()
         sess = self.active_session
 
+        if not sess.entries and not sess.busy:
+            welcome = Vertical(classes="welcome-panel")
+            scroll.mount(welcome)
+            welcome.mount(
+                Static(
+                    f"[bold #e6edf3]{sess.title}[/] on [#3fb998]{sess.model}[/] ({MODE_DESCRIPTIONS[sess.mode]})",
+                    classes="welcome-title",
+                )
+            )
+            welcome.mount(
+                Static(
+                    "Ask anything below, switch modes with Ctrl+M to compare raw vs verified output, "
+                    "or start with one of these checks:",
+                    classes="welcome-sub",
+                )
+            )
+            for _bid, label, prompt_txt in STARTER_PROMPTS:
+                welcome.mount(StarterButton(label, prompt_txt))
+            return
+
         for entry in sess.entries:
             if entry.role == "user":
                 card = Vertical(classes="msg-card msg-user")
                 scroll.mount(card)
-                card.mount(Static(f"[bold cyan]You[/] [dim]· {entry.timestamp}[/]", classes="msg-header"))
+                card.mount(Static(f"[bold #58a6ff]You[/]   [#8b949e]{entry.timestamp}[/]", classes="msg-header"))
                 card.mount(Markdown(entry.text))
 
             elif entry.role == "assistant":
                 res = entry.result
                 abstained = bool(res and res.abstained)
-                cls = "msg-card msg-abstained" if abstained else "msg-card msg-assistant"
+                is_base = bool(res and res.task_type == "baseline")
+                cls = (
+                    "msg-card msg-abstained"
+                    if abstained
+                    else ("msg-card msg-baseline" if is_base else "msg-card msg-assistant")
+                )
                 card = Vertical(classes=cls)
                 scroll.mount(card)
                 if res:
+                    speaker = "[bold #8b949e]Baseline[/]" if is_base else "[bold #3fb998]HoneLM[/]"
                     badge = self._format_result_badge(res)
-                    card.mount(Static(f"[bold green]HoneLM[/] ({sess.model}) · {badge} [dim]· {entry.timestamp}[/]", classes="msg-header"))
+                    card.mount(
+                        Static(f"{speaker}  [#8b949e]{sess.model}[/]   {badge}   [#8b949e]{entry.timestamp}[/]", classes="msg-header")
+                    )
                 else:
-                    card.mount(Static(f"[bold yellow]Baseline[/] ({sess.model}) [dim]· {entry.timestamp}[/]", classes="msg-header"))
+                    card.mount(Static(f"[bold #3fb998]HoneLM[/]  [#8b949e]{sess.model}[/]", classes="msg-header"))
                 card.mount(Markdown(entry.text))
                 if res:
                     checks_txt = ", ".join(res.checks)
                     card.mount(
                         Static(
-                            f"Route: [cyan]{res.task_type}[/] │ "
-                            f"Calls: [bold]{res.llm_calls}[/] │ "
-                            f"Tokens: [bold]{res.total_tokens}[/] │ "
-                            f"Latency: [bold]{res.latency_ms:.0f} ms[/]\n"
-                            f"[dim]Checks: {checks_txt}[/]",
+                            f"Route: [#58a6ff]{res.task_type}[/]   "
+                            f"Calls: {res.llm_calls}   "
+                            f"Tokens: {res.total_tokens}   "
+                            f"{res.latency_ms / 1000.0:.2f}s\n"
+                            f"[#6e7681]{checks_txt}[/]",
                             classes="msg-footer",
                         )
                     )
@@ -731,15 +937,23 @@ class HoneTUI(App[None]):
                 row.mount(left)
                 row.mount(right)
 
-                b_lat = f"{b_res.latency_ms:.0f} ms" if b_res else "-"
-                b_tok = f"{b_res.total_tokens} tok" if b_res else "-"
-                left.mount(Static(f"[bold red]BASELINE (1-Pass)[/] [dim]· {b_tok} · {b_lat}[/]", classes="msg-header"))
+                b_meta = (
+                    f"{b_res.total_tokens} tok, {b_res.latency_ms / 1000.0:.2f}s"
+                    if b_res
+                    else ""
+                )
+                left.mount(Static(f"[bold #f47067]Raw model[/]   [#8b949e]{b_meta}[/]", classes="msg-header"))
                 left.mount(Markdown(b_res.answer if b_res else "(no response)"))
 
                 h_badge = self._format_result_badge(h_res) if h_res else ""
-                h_lat = f"{h_res.latency_ms:.0f} ms" if h_res else "-"
-                h_tok = f"{h_res.total_tokens} tok" if h_res else "-"
-                right.mount(Static(f"[bold green]HONELM VERIFIED[/] · {h_badge} [dim]· {h_tok} · {h_lat}[/]", classes="msg-header"))
+                h_meta = (
+                    f"{h_res.total_tokens} tok, {h_res.latency_ms / 1000.0:.2f}s"
+                    if h_res
+                    else ""
+                )
+                right.mount(
+                    Static(f"[bold #3fb998]HoneLM[/]   {h_badge}   [#8b949e]{h_meta}[/]", classes="msg-header")
+                )
                 right.mount(Markdown(h_res.answer if h_res else "(no response)"))
 
             elif entry.role == "system":
@@ -750,72 +964,92 @@ class HoneTUI(App[None]):
             elif entry.role == "error":
                 card = Vertical(classes="msg-card msg-error")
                 scroll.mount(card)
-                card.mount(Static(f"[bold red]Error[/] [dim]· {entry.timestamp}[/]", classes="msg-header"))
+                card.mount(Static(f"[bold #f47067]Request failed[/]   [#8b949e]{entry.timestamp}[/]", classes="msg-header"))
                 card.mount(Static(entry.text))
 
         if sess.busy:
             loading = Vertical(classes="msg-card msg-system")
             scroll.mount(loading)
-            loading.mount(Static(f"[bold yellow]⏳ Running {MODE_LABELS[sess.mode]} on {sess.model}...[/]"))
+            loading.mount(Static(f"[#e3b341]Running {MODE_LABELS[sess.mode]} verification on {sess.model}…[/]"))
 
         scroll.scroll_end(animate=False)
 
     def _render_inspector(self) -> None:
         sess = self.active_session
+        hero = self.query_one("#inspector-hero", Static)
         body = self.query_one("#inspector-body", Static)
 
         verified_results = [e.result for e in sess.entries if e.result is not None]
         if not verified_results:
+            hero.update("[bold #e6edf3]Ready[/]\n[#8b949e]Send a prompt to inspect confidence, route, and checks.[/]")
             body.update(
-                "[dim]Send a message to inspect:\n"
-                "• HoneScore confidence meter\n"
-                "• Task router classification\n"
-                "• Verification checks run\n"
-                "• Abstention & grounding signals\n"
-                "• Token & latency overhead[/]"
+                f"[#8b949e]Active model[/]  {sess.model}\n"
+                f"[#8b949e]Mode[/]          {MODE_LABELS[sess.mode]}\n"
+                f"[#8b949e]Context[/]       {'Attached' if sess.context else 'None'}\n\n"
+                "[#6e7681]Tip: Compare mode runs raw 1-pass alongside HoneLM so you can spot prevented errors.[/]"
             )
             return
 
         last = verified_results[-1]
         pct = int(round(last.confidence * 100))
-        filled = max(0, min(16, round(last.confidence * 16)))
-        bar_color = "green" if pct >= 75 else ("yellow" if pct >= 50 else "red")
-        bar = f"[{bar_color}]{'█' * filled}[/][dim]{'░' * (16 - filled)}[/]"
+        filled = max(0, min(18, round(last.confidence * 18)))
+        if last.abstained:
+            accent = "#e3b341"
+            status_note = "Abstained safely instead of guessing"
+        elif last.task_type == "baseline":
+            accent = "#8b949e"
+            status_note = "Unverified raw single-pass output"
+        elif pct >= 75:
+            accent = "#3fb998"
+            status_note = "Verified across consistency checks"
+        else:
+            accent = "#e3b341"
+            status_note = "Lower agreement across sampled paths"
+
+        bar = f"[{accent}]{'━' * filled}[/][#2b3544]{'─' * (18 - filled)}[/]"
+        hero.update(
+            f"[bold {accent}]{pct}%[/]  [#8b949e]HoneScore[/]\n"
+            f"{bar}\n"
+            f"[#c9d1d9]{status_note}[/]"
+        )
 
         avg_conf = sum(r.confidence for r in verified_results) / len(verified_results)
         abstained_cnt = sum(1 for r in verified_results if r.abstained)
         total_tok = sum(r.total_tokens for r in verified_results)
-        checks_lines = "\n".join(f"  • {c}" for c in last.checks)
+        checks_lines = "\n".join(f"[#3fb998]•[/] {c}" for c in last.checks)
 
         body.update(
-            f"[bold]Latest Turn[/]\n"
-            f"HoneScore: {bar} [bold]{pct}%[/]\n"
-            f"Route: [cyan]{last.task_type}[/]\n"
-            f"Verified: {'[green]YES[/]' if last.verification_passed else '[yellow]NO[/]'}\n"
-            f"Abstained: {'[yellow]YES (Anti-Hallucination)[/]' if last.abstained else '[dim]No[/]'}\n"
-            f"Paths: {last.paths_sampled} │ Calls: {last.llm_calls}\n"
-            f"Tokens: {last.total_tokens} │ {last.latency_ms:.0f} ms\n\n"
-            f"[bold]Checks Executed[/]\n{checks_lines}\n\n"
-            f"[bold]Session Totals ({sess.title})[/]\n"
-            f"Turns: {sess.turn_count}\n"
-            f"Avg Confidence: {avg_conf * 100:.1f}%\n"
-            f"Traps Abstained: {abstained_cnt}\n"
-            f"Total Tokens: {total_tok}"
+            f"[bold #e6edf3]Latest turn[/]\n"
+            f"[#8b949e]Route[/]      [#58a6ff]{last.task_type}[/]\n"
+            f"[#8b949e]Paths[/]      {last.paths_sampled} sampled ({last.llm_calls} calls)\n"
+            f"[#8b949e]Compute[/]    {last.total_tokens} tok in {last.latency_ms / 1000.0:.2f}s\n\n"
+            f"[bold #e6edf3]Checks run[/]\n{checks_lines}\n\n"
+            f"[bold #e6edf3]Session totals[/]\n"
+            f"[#8b949e]Turns[/]      {sess.turn_count}\n"
+            f"[#8b949e]Avg score[/]  {avg_conf * 100:.0f}%\n"
+            f"[#8b949e]Abstained[/]  {abstained_cnt}\n"
+            f"[#8b949e]Tokens[/]     {total_tok}"
         )
 
     @staticmethod
     def _format_result_badge(res: HoneResult) -> str:
         pct = int(round(res.confidence * 100))
         if res.abstained:
-            return f"[bold yellow]🛡 ABSTAINED ({pct}%)[/]"
+            return f"[#e3b341]Abstained ({pct}%)[/]"
         if res.task_type == "baseline":
-            return "[yellow]1-PASS[/]"
-        color = "green" if pct >= 75 else ("yellow" if pct >= 50 else "red")
-        return f"[bold {color}]✓ {pct}% HoneScore[/]"
+            return "[#8b949e]Raw 1-pass[/]"
+        color = "#3fb998" if pct >= 75 else "#e3b341"
+        return f"[{color}]{pct}% verified[/]"
 
     # ------------------------------------------------------------------
     # Actions & Events
     # ------------------------------------------------------------------
+    @on(Button.Pressed, ".starter-btn")
+    def _on_starter_clicked(self, event: Button.Pressed) -> None:
+        btn = event.button
+        if isinstance(btn, StarterButton) and not self.active_session.busy:
+            self._dispatch_turn(self.active_session, btn.prompt_text, force_mode=None)
+
     @on(ListView.Selected, "#session-list")
     def _on_session_selected(self, event: ListView.Selected) -> None:
         item = event.item
@@ -839,7 +1073,7 @@ class HoneTUI(App[None]):
 
         self.push_screen(
             NewSessionModal(
-                heading="Create New Chat Session",
+                heading="New chat session",
                 models=self.available_models,
                 default_model=self.active_session.model,
                 default_mode=self.active_session.mode,
@@ -857,7 +1091,7 @@ class HoneTUI(App[None]):
             sess.model = model_name
             sess.mode = mode
             sess.entries.append(
-                ChatEntry(role="system", text=f"Switched session to `{model_name}` (**{MODE_LABELS[mode]}**).")
+                ChatEntry(role="system", text=f"Updated chat to `{model_name}` in **{MODE_LABELS[mode]}** mode.")
             )
             self._render_all()
             self.query_one("#prompt-input", Input).focus()
@@ -877,10 +1111,10 @@ class HoneTUI(App[None]):
         sess = self.active_session
         idx = (MODE_ORDER.index(sess.mode) + 1) % len(MODE_ORDER)
         sess.mode = MODE_ORDER[idx]
-        self._render_status_strip()
+        self._render_topbar()
         self._render_sidebar()
         self._render_composer_badges()
-        self.notify(f"Mode: {MODE_LABELS[sess.mode]}", timeout=2)
+        self.notify(f"{MODE_LABELS[sess.mode]} — {MODE_DESCRIPTIONS[sess.mode]}", timeout=2)
 
     @on(Button.Pressed, "#btn-side-ctx")
     def action_edit_context(self) -> None:
@@ -890,7 +1124,8 @@ class HoneTUI(App[None]):
             self.active_session.context = new_ctx or None
             self._render_sidebar()
             self._render_composer_badges()
-            msg = "Grounding context attached." if new_ctx else "Grounding context cleared."
+            self._render_inspector()
+            msg = "Context saved." if new_ctx else "Context cleared."
             self.notify(msg, timeout=2)
             self.query_one("#prompt-input", Input).focus()
 
@@ -911,9 +1146,9 @@ class HoneTUI(App[None]):
     def action_close_session(self) -> None:
         if len(self.session_order) <= 1:
             sess = self.active_session
-            sess.entries = sess.entries[:1]
+            sess.entries.clear()
             self._render_all()
-            self.notify("Reset single remaining session.", timeout=2)
+            self.notify("Cleared chat.", timeout=2)
             return
         cur_idx = self.session_order.index(self.active_session_id)
         del self.sessions[self.active_session_id]
@@ -949,7 +1184,7 @@ class HoneTUI(App[None]):
 
         sess = self.active_session
         if sess.busy:
-            self.notify("This session is still generating. Switch tabs or wait a moment.", severity="warning")
+            self.notify("Still verifying this chat. Switch chats or wait for completion.", severity="warning")
             return
 
         self._dispatch_turn(sess, raw, force_mode=None)
@@ -985,9 +1220,9 @@ class HoneTUI(App[None]):
         if cmd == "/models":
             if self.available_models:
                 listing = "\n".join(f"- `{m}`" for m in self.available_models)
-                text = f"Installed Ollama models:\n{listing}"
+                text = f"Local Ollama models:\n{listing}"
             else:
-                text = "No models returned by Ollama. Make sure `ollama serve` is running."
+                text = "No models returned by Ollama. Start the server with `ollama serve`."
             sess.entries.append(ChatEntry(role="system", text=text))
             self._render_chat()
             return
@@ -1007,7 +1242,7 @@ class HoneTUI(App[None]):
                 self._render_chat()
                 return
             if sess.busy:
-                self.notify("Session busy.", severity="warning")
+                self.notify("This chat is busy.", severity="warning")
                 return
             self._dispatch_turn(sess, arg, force_mode="compare")
             return
@@ -1020,23 +1255,25 @@ class HoneTUI(App[None]):
                 sess.context = None
                 self._render_composer_badges()
                 self._render_sidebar()
+                self._render_inspector()
                 self.notify("Context cleared.", timeout=2)
                 return
             sess.context = arg
             self._render_composer_badges()
             self._render_sidebar()
-            self.notify("Grounding context set.", timeout=2)
+            self._render_inspector()
+            self.notify("Context saved.", timeout=2)
             return
 
         if cmd == "/rename":
             if arg:
                 sess.title = arg
-                self._render_status_strip()
+                self._render_topbar()
                 self._render_sidebar()
             return
 
         if cmd == "/clear":
-            sess.entries = sess.entries[:1]
+            sess.entries.clear()
             self._render_all()
             return
 
@@ -1063,11 +1300,11 @@ class HoneTUI(App[None]):
                 ],
             }
             out_file.write_text(json.dumps(payload, indent=2), encoding="utf-8")
-            sess.entries.append(ChatEntry(role="system", text=f"Exported session to `{out_file.resolve()}`."))
+            sess.entries.append(ChatEntry(role="system", text=f"Saved transcript to `{out_file.resolve()}`."))
             self._render_chat()
             return
 
-        sess.entries.append(ChatEntry(role="system", text=f"Unknown command `{cmd}`. Type `/help` for options."))
+        sess.entries.append(ChatEntry(role="system", text=f"Unknown command `{cmd}`. Press `F1` or type `/help`."))
         self._render_chat()
 
     def _dispatch_turn(
@@ -1079,7 +1316,7 @@ class HoneTUI(App[None]):
     ) -> None:
         if sess.turn_count == 0 and sess.title.startswith("Chat "):
             clean = prompt.replace("\n", " ").strip()
-            sess.title = clean[:24] + ("…" if len(clean) > 24 else "")
+            sess.title = clean[:22] + ("…" if len(clean) > 22 else "")
 
         history = sess.history_for_llm()
         sess.entries.append(ChatEntry(role="user", text=prompt))
