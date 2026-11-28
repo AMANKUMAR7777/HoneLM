@@ -114,6 +114,13 @@ def test_tui_multi_session_and_commands() -> None:
                 await pilot.press("ctrl+m")
                 assert app.active_session.mode == "compare"
 
+                # Open model picker modal via Ctrl+O and select qwen2.5:0.5b
+                await pilot.press("ctrl+o")
+                await pilot.pause()
+                assert app.screen.__class__.__name__ == "NewSessionModal"
+                await pilot.press("escape")
+                await pilot.pause()
+
                 # Switch session via action
                 app.action_next_session()
                 await pilot.pause()

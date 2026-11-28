@@ -22,10 +22,11 @@ from textual.widgets import (
     ListItem,
     ListView,
     Markdown,
-    Select,
+    OptionList,
     Static,
     TextArea,
 )
+from textual.widgets.option_list import Option
 
 from honelm.calibrator import HoneConfig, HoneResult
 from honelm.client import OllamaClient
@@ -108,39 +109,68 @@ class ChatSession:
 # Modal Screens
 # ---------------------------------------------------------------------------
 class NewSessionModal(ModalScreen[tuple[str, SessionMode] | None]):
-    """Modal dialog to open a new chat session or update model and mode."""
+    """Quick-filter modal to select a model (switch active chat or open new chat)."""
 
     CSS = """
     NewSessionModal {
         align: center middle;
-        background: rgba(8, 11, 16, 0.78);
+        background: rgba(12, 14, 18, 0.78);
     }
     #modal-box {
-        width: 62;
+        width: 58;
         height: auto;
-        background: #161b22;
-        border: solid #3fb998;
+        max-height: 28;
+        background: #171a21;
+        border: solid #303643;
         padding: 1 2;
     }
     #modal-title {
         text-style: bold;
-        color: #e6edf3;
+        color: #d8dee9;
         margin-bottom: 1;
     }
-    .field-label {
-        margin-top: 1;
-        color: #8b949e;
+    #model-filter {
+        background: #111318;
+        border: solid #2a303c;
+        color: #d8dee9;
+        margin-bottom: 1;
     }
-    #modal-box Select, #modal-box Input {
-        background: #0d1117;
-        border: solid #2b3544;
-        color: #e6edf3;
+    #model-filter:focus {
+        border: solid #6f8ba6;
     }
-    #modal-box Select:focus, #modal-box Input:focus {
-        border: solid #3fb998;
+    #model-options {
+        height: auto;
+        max-height: 12;
+        background: #111318;
+        border: solid #262b36;
+        color: #d8dee9;
+        margin-bottom: 1;
+    }
+    #model-options:focus {
+        border: solid #6f8ba6;
+    }
+    #mode-row {
+        height: 3;
+        align: left middle;
+        margin-bottom: 1;
+    }
+    .mode-chip {
+        height: 3;
+        margin-right: 1;
+        background: #1c2029;
+        color: #9aa4b6;
+        border: solid #2a303c;
+    }
+    .mode-chip.selected-chip {
+        background: #222936;
+        color: #d8dee9;
+        border: solid #6f8ba6;
+    }
+    #modal-hint {
+        color: #7b8496;
     }
     #modal-actions {
-        margin-top: 2;
+        margin-top: 1;
         height: 3;
         align: right middle;
     }
@@ -161,28 +191,63 @@ class NewSessionModal(ModalScreen[tuple[str, SessionMode] | None]):
     ) -> None:
         super().__init__()
         self.heading = heading
-        self.models = models or [default_model]
+        self.all_models = list(dict.fromkeys([*models, default_model]))
         self.default_model = default_model
-        self.default_mode = default_mode
+        self.selected_mode: SessionMode = default_mode
 
     def compose(self) -> ComposeResult:
-        opts = [(m, m) for m in dict.fromkeys([self.default_model, *self.models])]
-        mode_opts: list[tuple[str, SessionMode]] = [
-            ("HoneLM — verification-first inference", "hone"),
-            ("Baseline — single-pass raw model", "baseline"),
-            ("Compare — side-by-side raw vs HoneLM", "compare"),
-        ]
         with Vertical(id="modal-box"):
             yield Label(self.heading, id="modal-title")
-            yield Label("Installed model", classes="field-label")
-            yield Select(opts, value=self.default_model, id="model-select")
-            yield Label("Or enter another model tag", classes="field-label")
-            yield Input(placeholder="e.g. qwen2.5:0.5b, gemma3:1b, llama3.2:1b", id="custom-model")
-            yield Label("Verification mode", classes="field-label")
-            yield Select(mode_opts, value=self.default_mode, id="mode-select")
+            yield Input(placeholder="Filter installed models or type any tag…", id="model-filter")
+            yield OptionList(*[Option(m, id=m) for m in self.all_models], id="model-options")
+            with Horizontal(id="mode-row"):
+                for m in MODE_ORDER:
+                    cls = "mode-chip selected-chip" if m == self.selected_mode else "mode-chip"
+                    yield Button(MODE_LABELS[m], id=f"chip-{m}", classes=cls)
+            yield Static("Enter to select highlighted model, or type a tag above.", id="modal-hint")
             with Horizontal(id="modal-actions"):
                 yield Button("Cancel", id="btn-cancel", classes="ghost-btn")
-                yield Button("Open chat", id="btn-confirm", classes="primary-btn")
+                yield Button("Use model", id="btn-confirm", classes="primary-btn")
+
+    def on_mount(self) -> None:
+        opt_list = self.query_one("#model-options", OptionList)
+        if self.default_model in self.all_models:
+            opt_list.highlighted = self.all_models.index(self.default_model)
+        self.query_one("#model-filter", Input).focus()
+
+    @on(Input.Changed, "#model-filter")
+    def _filter_models(self, event: Input.Changed) -> None:
+        q = event.value.strip().lower()
+        opt_list = self.query_one("#model-options", OptionList)
+        opt_list.clear_options()
+        matches = [m for m in self.all_models if q in m.lower()] if q else self.all_models
+        for m in matches:
+            opt_list.add_option(Option(m, id=m))
+        if matches:
+            opt_list.highlighted = 0
+
+    @on(Input.Submitted, "#model-filter")
+    def _submit_filter(self) -> None:
+        self._confirm_choice()
+
+    @on(OptionList.OptionSelected, "#model-options")
+    def _option_selected(self, event: OptionList.OptionSelected) -> None:
+        if event.option.id:
+            self.dismiss((str(event.option.id), self.selected_mode))
+
+    @on(Button.Pressed, ".mode-chip")
+    def _pick_mode(self, event: Button.Pressed) -> None:
+        bid = event.button.id or ""
+        if bid.startswith("chip-"):
+            mode = bid.removeprefix("chip-")
+            if mode in MODE_ORDER:
+                self.selected_mode = mode  # type: ignore[assignment]
+                for m in MODE_ORDER:
+                    b = self.query_one(f"#chip-{m}", Button)
+                    if m == mode:
+                        b.add_class("selected-chip")
+                    else:
+                        b.remove_class("selected-chip")
 
     def action_cancel(self) -> None:
         self.dismiss(None)
@@ -193,12 +258,22 @@ class NewSessionModal(ModalScreen[tuple[str, SessionMode] | None]):
 
     @on(Button.Pressed, "#btn-confirm")
     def _on_confirm(self) -> None:
-        custom = self.query_one("#custom-model", Input).value.strip()
-        selected = self.query_one("#model-select", Select).value
-        mode_val = self.query_one("#mode-select", Select).value
-        model_name = custom or (str(selected) if selected != Select.BLANK else self.default_model)
-        mode: SessionMode = mode_val if mode_val in MODE_ORDER else self.default_mode  # type: ignore[assignment]
-        self.dismiss((model_name, mode))
+        self._confirm_choice()
+
+    def _confirm_choice(self) -> None:
+        typed = self.query_one("#model-filter", Input).value.strip()
+        opt_list = self.query_one("#model-options", OptionList)
+        if opt_list.option_count > 0 and opt_list.highlighted is not None:
+            highlighted_opt = opt_list.get_option_at_index(opt_list.highlighted)
+            chosen = str(highlighted_opt.id) if highlighted_opt.id else self.default_model
+            # Prefer exact match or highlighted list item unless user typed a brand new tag
+            if typed and typed not in self.all_models and opt_list.option_count == 0:
+                chosen = typed
+            elif typed and typed not in self.all_models and not any(typed.lower() in m.lower() for m in self.all_models):
+                chosen = typed
+        else:
+            chosen = typed or self.default_model
+        self.dismiss((chosen, self.selected_mode))
 
 
 class ContextModal(ModalScreen[str | None]):
@@ -207,32 +282,32 @@ class ContextModal(ModalScreen[str | None]):
     CSS = """
     ContextModal {
         align: center middle;
-        background: rgba(8, 11, 16, 0.78);
+        background: rgba(12, 14, 18, 0.78);
     }
     #ctx-box {
-        width: 78;
+        width: 76;
         height: 24;
-        background: #161b22;
-        border: solid #3fb998;
+        background: #171a21;
+        border: solid #303643;
         padding: 1 2;
     }
     #ctx-title {
         text-style: bold;
-        color: #e6edf3;
+        color: #d8dee9;
         margin-bottom: 1;
     }
     #ctx-hint {
-        color: #8b949e;
+        color: #7b8496;
         margin-bottom: 1;
     }
     #ctx-area {
         height: 1fr;
-        background: #0d1117;
-        border: solid #2b3544;
-        color: #e6edf3;
+        background: #111318;
+        border: solid #262b36;
+        color: #d8dee9;
     }
     #ctx-area:focus {
-        border: solid #3fb998;
+        border: solid #6f8ba6;
     }
     #ctx-actions {
         margin-top: 1;
@@ -254,7 +329,7 @@ class ContextModal(ModalScreen[str | None]):
         with Vertical(id="ctx-box"):
             yield Label("Grounding context", id="ctx-title")
             yield Label(
-                "Paste reference text for this chat. HoneLM will verify answers against it and abstain on missing facts.",
+                "Paste reference text for this chat. HoneLM checks answers against it and abstains on missing facts.",
                 id="ctx-hint",
             )
             yield TextArea(self.current_context, id="ctx-area")
@@ -285,14 +360,14 @@ class HelpModal(ModalScreen[None]):
     CSS = """
     HelpModal {
         align: center middle;
-        background: rgba(8, 11, 16, 0.78);
+        background: rgba(12, 14, 18, 0.78);
     }
     #help-box {
-        width: 72;
+        width: 70;
         height: auto;
         max-height: 28;
-        background: #161b22;
-        border: solid #2b3544;
+        background: #171a21;
+        border: solid #303643;
         padding: 1 2;
     }
     #help-close {
@@ -307,8 +382,8 @@ class HelpModal(ModalScreen[None]):
 ## HoneLM shortcuts & commands
 
 **Keyboard**
+- `Ctrl+O` — Select or switch model for this chat
 - `Ctrl+N` — Open a new concurrent chat session
-- `Ctrl+O` — Switch model or mode for this chat
 - `Ctrl+M` — Cycle mode (`HoneLM` / `Baseline` / `Compare`)
 - `Ctrl+G` — Attach or edit grounding context
 - `Ctrl+B` — Show or hide the chat rail
@@ -318,7 +393,7 @@ class HelpModal(ModalScreen[None]):
 
 **Slash commands**
 - `/new [model]` — Open another chat session
-- `/model <name>` — Change this chat's model
+- `/model [name]` — Open model picker or switch directly
 - `/models` — Show locally installed Ollama models
 - `/mode hone|baseline|compare` — Set verification mode
 - `/compare <prompt>` — Run Baseline and HoneLM side-by-side once
@@ -363,11 +438,11 @@ class SessionListItem(ListItem):
 
     def compose(self) -> ComposeResult:
         if self.session.busy:
-            dot = "[#e3b341]●[/]"
+            dot = "[#c2a36b]●[/]"
         elif self.is_active:
-            dot = "[#3fb998]◆[/]"
+            dot = "[#74a892]◆[/]"
         else:
-            dot = "[#485466]○[/]"
+            dot = "[#464e5e]○[/]"
 
         title = self.session.title.strip()
         if len(title) > 22:
@@ -379,15 +454,15 @@ class SessionListItem(ListItem):
 
         mode_label = MODE_LABELS[self.session.mode]
         mode_color = {
-            "hone": "#3fb998",
-            "baseline": "#e3b341",
-            "compare": "#58a6ff",
+            "hone": "#74a892",
+            "baseline": "#c2a36b",
+            "compare": "#7c9bb8",
         }[self.session.mode]
         ctx_pin = " [dim]doc[/]" if self.session.context else ""
 
         yield Static(
-            f"{dot} [bold #e6edf3]{title}[/]{ctx_pin}\n"
-            f"  [#8b949e]{model_short}[/]  [{mode_color}]{mode_label}[/]",
+            f"{dot} [bold #d8dee9]{title}[/]{ctx_pin}\n"
+            f"  [#7b8496]{model_short}[/]  [{mode_color}]{mode_label}[/]",
             classes="session-row-text",
         )
 
@@ -396,71 +471,86 @@ class SessionListItem(ListItem):
 # Main HoneLM Multi-Session TUI Application
 # ---------------------------------------------------------------------------
 class HoneTUI(App[None]):
-    """Distinctive obsidian-and-honed-teal multi-session TUI for small LLMs."""
+    """Calm, low-glare matte charcoal & sage multi-session TUI for small LLMs."""
 
     TITLE = "HoneLM"
 
     CSS = """
     Screen {
-        background: #0d1117;
-        color: #e6edf3;
+        background: #111318;
+        color: #d8dee9;
     }
 
-    /* Shared flat button styling */
+    /* Shared calm flat button styling */
     Button {
-        background: #1c232e;
-        color: #e6edf3;
-        border: solid #2b3544;
+        background: #1c2029;
+        color: #d8dee9;
+        border: solid #2a303c;
         height: 3;
         padding: 0 2;
     }
     Button:hover {
-        background: #252e3d;
-        border: solid #3d4b60;
+        background: #242936;
+        border: solid #3b4354;
     }
     Button:focus {
-        border: solid #3fb998;
+        border: solid #6f8ba6;
     }
     Button.primary-btn {
-        background: #173a34;
-        color: #7ee7c8;
-        border: solid #3fb998;
+        background: #222936;
+        color: #d8dee9;
+        border: solid #49576e;
     }
     Button.primary-btn:hover {
-        background: #1f4c44;
+        background: #2a3342;
+        border: solid #6f8ba6;
     }
     Button.ghost-btn {
         background: transparent;
-        color: #8b949e;
-        border: solid #2b3544;
+        color: #7b8496;
+        border: solid #262b36;
     }
     Button.warn-btn {
-        background: #332712;
-        color: #e3b341;
-        border: solid #9e7622;
+        background: #26221b;
+        color: #c2a36b;
+        border: solid #524531;
     }
 
     /* Top instrument bar */
     #topbar {
         height: 3;
-        background: #161b22;
-        border-bottom: solid #2b3544;
+        background: #161920;
+        border-bottom: solid #262b36;
         padding: 0 2;
         align: left middle;
     }
     #brand {
-        color: #3fb998;
+        color: #d8dee9;
         text-style: bold;
         width: auto;
         margin-right: 2;
     }
     #topbar-session {
         width: 1fr;
-        color: #e6edf3;
+        color: #9aa4b6;
+    }
+    #btn-model-pick {
+        width: auto;
+        min-width: 16;
+        height: 3;
+        margin-right: 2;
+        background: #1c2029;
+        color: #d8dee9;
+        border: solid #2e3543;
+        padding: 0 2;
+    }
+    #btn-model-pick:hover {
+        border: solid #6f8ba6;
+        background: #232834;
     }
     #topbar-ollama {
         width: auto;
-        color: #8b949e;
+        color: #7b8496;
     }
 
     #workspace {
@@ -470,8 +560,8 @@ class HoneTUI(App[None]):
     /* Left chat rail */
     #sidebar {
         width: 32;
-        background: #161b22;
-        border-right: solid #2b3544;
+        background: #161920;
+        border-right: solid #262b36;
         padding: 1 1 0 1;
     }
     #sidebar-header {
@@ -481,7 +571,7 @@ class HoneTUI(App[None]):
     }
     #sidebar-title {
         width: 1fr;
-        color: #8b949e;
+        color: #7b8496;
         text-style: bold;
         padding-left: 1;
     }
@@ -503,36 +593,36 @@ class HoneTUI(App[None]):
         height: auto;
     }
     #session-list > ListItem.active-session {
-        background: #1c232e;
-        border-left: thick #3fb998;
+        background: #1c2029;
+        border-left: solid #74a892;
     }
     #session-list > ListItem.--highlight {
-        background: #212a38;
+        background: #212631;
     }
     #sidebar-actions {
         height: auto;
         padding: 1 0;
-        border-top: solid #2b3544;
+        border-top: solid #262b36;
     }
     #sidebar-actions Button {
         width: 100%;
         height: 3;
         margin-bottom: 1;
-        background: #12171e;
-        color: #c9d1d9;
-        border: solid #242d3b;
+        background: #13161c;
+        color: #9aa4b6;
+        border: solid #242934;
     }
     #sidebar-actions Button:hover {
-        background: #1c232e;
-        border: solid #3fb998;
-        color: #e6edf3;
+        background: #1c2029;
+        border: solid #49576e;
+        color: #d8dee9;
     }
 
     /* Center conversational stage */
     #chat-pane {
         width: 1fr;
         height: 1fr;
-        background: #0d1117;
+        background: #111318;
     }
     #chat-scroll {
         height: 1fr;
@@ -544,16 +634,16 @@ class HoneTUI(App[None]):
         max-width: 84;
         margin: 1 0 2 0;
         padding: 1 2;
-        background: #161b22;
-        border-left: thick #3fb998;
+        background: #161920;
+        border: solid #262b36;
     }
     .welcome-title {
         text-style: bold;
-        color: #e6edf3;
+        color: #d8dee9;
         margin-bottom: 1;
     }
     .welcome-sub {
-        color: #8b949e;
+        color: #7b8496;
         margin-bottom: 1;
     }
     .starter-btn {
@@ -561,57 +651,57 @@ class HoneTUI(App[None]):
         height: 3;
         margin-top: 1;
         padding: 0 2;
-        background: #12171e;
-        color: #c9d1d9;
-        border: solid #2b3544;
+        background: #13161c;
+        color: #b7c0d0;
+        border: solid #262b36;
         content-align: left middle;
     }
     .starter-btn:hover {
-        background: #1c232e;
-        border: solid #3fb998;
-        color: #e6edf3;
+        background: #1c2029;
+        border: solid #49576e;
+        color: #d8dee9;
     }
 
-    /* Message turns */
+    /* Message turns — restrained 1-cell matte accents */
     .msg-card {
         max-width: 88;
         margin-bottom: 1;
         padding: 1 2;
     }
     .msg-user {
-        background: #131b26;
-        border-left: thick #58a6ff;
+        background: #151922;
+        border-left: solid #6f8ba6;
     }
     .msg-assistant {
-        background: #161b22;
-        border-left: thick #3fb998;
+        background: #161920;
+        border-left: solid #74a892;
     }
     .msg-abstained {
-        background: #191815;
-        border-left: thick #e3b341;
+        background: #181715;
+        border-left: solid #c2a36b;
     }
     .msg-baseline {
-        background: #161b22;
-        border-left: thick #8b949e;
+        background: #161920;
+        border-left: solid #5c6578;
     }
     .msg-system {
-        background: #12171e;
-        border-left: thick #2b3544;
-        color: #8b949e;
+        background: #13161c;
+        border-left: solid #2a303c;
+        color: #7b8496;
     }
     .msg-error {
-        background: #231518;
-        border-left: thick #f47067;
+        background: #1d1618;
+        border-left: solid #b87c7c;
     }
     .msg-header {
-        color: #8b949e;
+        color: #7b8496;
         margin-bottom: 1;
     }
     .msg-footer {
         margin-top: 1;
         padding-top: 1;
-        border-top: solid #242d3b;
-        color: #8b949e;
+        border-top: solid #232833;
+        color: #7b8496;
     }
 
     /* Side-by-side compare */
@@ -622,24 +712,24 @@ class HoneTUI(App[None]):
     }
     .compare-col {
         width: 1fr;
-        background: #161b22;
+        background: #161920;
         padding: 1 2;
         margin-right: 1;
     }
     .compare-base {
-        border-left: thick #f47067;
+        border-left: solid #b87c7c;
     }
     .compare-hone {
-        border-left: thick #3fb998;
+        border-left: solid #74a892;
         margin-right: 0;
     }
 
     /* Context banner + composer dock */
     #context-banner {
         height: auto;
-        background: #152423;
-        color: #7ee7c8;
-        border-top: solid #2b3544;
+        background: #172021;
+        color: #9ec4b5;
+        border-top: solid #262b36;
         padding: 0 3;
         display: none;
     }
@@ -649,20 +739,20 @@ class HoneTUI(App[None]):
     #composer {
         height: 5;
         padding: 1 3;
-        background: #161b22;
-        border-top: solid #2b3544;
+        background: #161920;
+        border-top: solid #262b36;
         align: left middle;
     }
     #prompt-input {
         width: 1fr;
         height: 3;
-        background: #0d1117;
-        color: #e6edf3;
-        border: solid #2b3544;
+        background: #111318;
+        color: #d8dee9;
+        border: solid #2a303c;
         margin-right: 1;
     }
     #prompt-input:focus {
-        border: solid #3fb998;
+        border: solid #6f8ba6;
     }
     #btn-mode {
         width: auto;
@@ -679,36 +769,36 @@ class HoneTUI(App[None]):
     /* Right verification bench */
     #inspector {
         width: 36;
-        background: #161b22;
-        border-left: solid #2b3544;
+        background: #161920;
+        border-left: solid #262b36;
         padding: 1 2;
     }
     #inspector-title {
         text-style: bold;
-        color: #e6edf3;
+        color: #d8dee9;
         margin-bottom: 1;
         padding-bottom: 1;
-        border-bottom: solid #2b3544;
+        border-bottom: solid #262b36;
     }
     #inspector-hero {
-        background: #12171e;
-        border: solid #242d3b;
+        background: #13161c;
+        border: solid #242934;
         padding: 1 2;
         margin-bottom: 1;
     }
     #inspector-body {
-        color: #c9d1d9;
+        color: #9aa4b6;
     }
 
     Footer {
-        background: #161b22;
-        color: #8b949e;
+        background: #161920;
+        color: #7b8496;
     }
     """
 
     BINDINGS = [
+        Binding("ctrl+o", "switch_model", "Models", show=True),
         Binding("ctrl+n", "new_session", "New chat", show=True),
-        Binding("ctrl+o", "switch_model", "Model", show=True),
         Binding("ctrl+m", "cycle_mode", "Mode", show=True),
         Binding("ctrl+g", "edit_context", "Context", show=True),
         Binding("ctrl+b", "toggle_sidebar", "Chats", show=True),
@@ -758,6 +848,7 @@ class HoneTUI(App[None]):
         with Horizontal(id="topbar"):
             yield Label("HoneLM", id="brand")
             yield Static("", id="topbar-session")
+            yield Button("llama3.2:1b ▾", id="btn-model-pick")
             yield Static("", id="topbar-ollama")
         with Horizontal(id="workspace"):
             with Vertical(id="sidebar"):
@@ -822,16 +913,16 @@ class HoneTUI(App[None]):
 
     def _render_topbar(self) -> None:
         sess = self.active_session
-        mode_color = {"hone": "#3fb998", "baseline": "#e3b341", "compare": "#58a6ff"}[sess.mode]
-        busy_tag = "   [#e3b341]verifying…[/]" if sess.busy else ""
+        mode_color = {"hone": "#74a892", "baseline": "#c2a36b", "compare": "#7c9bb8"}[sess.mode]
+        busy_tag = "   [#c2a36b]verifying…[/]" if sess.busy else ""
         self.query_one("#topbar-session", Static).update(
-            f"[bold #e6edf3]{sess.title}[/]   [#8b949e]{sess.model}[/]   "
-            f"[{mode_color}]{MODE_LABELS[sess.mode]}[/]{busy_tag}"
+            f"[bold #d8dee9]{sess.title}[/]   [{mode_color}]{MODE_LABELS[sess.mode]}[/]{busy_tag}"
         )
+        self.query_one("#btn-model-pick", Button).label = f"{sess.model} ▾"
         if self.available_models:
-            ol = f"[#3fb998]●[/] [#8b949e]{len(self.available_models)} local models[/]"
+            ol = f"[#74a892]●[/] [#7b8496]{len(self.available_models)} models[/]"
         else:
-            ol = "[#e3b341]○[/] [#8b949e]Ollama offline[/]"
+            ol = "[#c2a36b]○[/] [#7b8496]Ollama offline[/]"
         self.query_one("#topbar-ollama", Static).update(ol)
 
     def _render_composer_badges(self) -> None:
@@ -871,14 +962,14 @@ class HoneTUI(App[None]):
             scroll.mount(welcome)
             welcome.mount(
                 Static(
-                    f"[bold #e6edf3]{sess.title}[/] on [#3fb998]{sess.model}[/] ({MODE_DESCRIPTIONS[sess.mode]})",
+                    f"[bold #d8dee9]{sess.title}[/] on [#74a892]{sess.model}[/] ({MODE_DESCRIPTIONS[sess.mode]})",
                     classes="welcome-title",
                 )
             )
             welcome.mount(
                 Static(
-                    "Ask anything below, switch modes with Ctrl+M to compare raw vs verified output, "
-                    "or start with one of these checks:",
+                    "Ask anything below, click the model pill above or press Ctrl+O to switch models, "
+                    "or try one of these checks:",
                     classes="welcome-sub",
                 )
             )
@@ -890,7 +981,7 @@ class HoneTUI(App[None]):
             if entry.role == "user":
                 card = Vertical(classes="msg-card msg-user")
                 scroll.mount(card)
-                card.mount(Static(f"[bold #58a6ff]You[/]   [#8b949e]{entry.timestamp}[/]", classes="msg-header"))
+                card.mount(Static(f"[bold #7c9bb8]You[/]   [#7b8496]{entry.timestamp}[/]", classes="msg-header"))
                 card.mount(Markdown(entry.text))
 
             elif entry.role == "assistant":
@@ -905,23 +996,23 @@ class HoneTUI(App[None]):
                 card = Vertical(classes=cls)
                 scroll.mount(card)
                 if res:
-                    speaker = "[bold #8b949e]Baseline[/]" if is_base else "[bold #3fb998]HoneLM[/]"
+                    speaker = "[bold #7b8496]Baseline[/]" if is_base else "[bold #74a892]HoneLM[/]"
                     badge = self._format_result_badge(res)
                     card.mount(
-                        Static(f"{speaker}  [#8b949e]{sess.model}[/]   {badge}   [#8b949e]{entry.timestamp}[/]", classes="msg-header")
+                        Static(f"{speaker}  [#7b8496]{sess.model}[/]   {badge}   [#7b8496]{entry.timestamp}[/]", classes="msg-header")
                     )
                 else:
-                    card.mount(Static(f"[bold #3fb998]HoneLM[/]  [#8b949e]{sess.model}[/]", classes="msg-header"))
+                    card.mount(Static(f"[bold #74a892]HoneLM[/]  [#7b8496]{sess.model}[/]", classes="msg-header"))
                 card.mount(Markdown(entry.text))
                 if res:
                     checks_txt = ", ".join(res.checks)
                     card.mount(
                         Static(
-                            f"Route: [#58a6ff]{res.task_type}[/]   "
+                            f"Route: [#7c9bb8]{res.task_type}[/]   "
                             f"Calls: {res.llm_calls}   "
                             f"Tokens: {res.total_tokens}   "
                             f"{res.latency_ms / 1000.0:.2f}s\n"
-                            f"[#6e7681]{checks_txt}[/]",
+                            f"[#5c6578]{checks_txt}[/]",
                             classes="msg-footer",
                         )
                     )
@@ -942,7 +1033,7 @@ class HoneTUI(App[None]):
                     if b_res
                     else ""
                 )
-                left.mount(Static(f"[bold #f47067]Raw model[/]   [#8b949e]{b_meta}[/]", classes="msg-header"))
+                left.mount(Static(f"[bold #b87c7c]Raw model[/]   [#7b8496]{b_meta}[/]", classes="msg-header"))
                 left.mount(Markdown(b_res.answer if b_res else "(no response)"))
 
                 h_badge = self._format_result_badge(h_res) if h_res else ""
@@ -952,7 +1043,7 @@ class HoneTUI(App[None]):
                     else ""
                 )
                 right.mount(
-                    Static(f"[bold #3fb998]HoneLM[/]   {h_badge}   [#8b949e]{h_meta}[/]", classes="msg-header")
+                    Static(f"[bold #74a892]HoneLM[/]   {h_badge}   [#7b8496]{h_meta}[/]", classes="msg-header")
                 )
                 right.mount(Markdown(h_res.answer if h_res else "(no response)"))
 
@@ -964,13 +1055,13 @@ class HoneTUI(App[None]):
             elif entry.role == "error":
                 card = Vertical(classes="msg-card msg-error")
                 scroll.mount(card)
-                card.mount(Static(f"[bold #f47067]Request failed[/]   [#8b949e]{entry.timestamp}[/]", classes="msg-header"))
+                card.mount(Static(f"[bold #b87c7c]Request failed[/]   [#7b8496]{entry.timestamp}[/]", classes="msg-header"))
                 card.mount(Static(entry.text))
 
         if sess.busy:
             loading = Vertical(classes="msg-card msg-system")
             scroll.mount(loading)
-            loading.mount(Static(f"[#e3b341]Running {MODE_LABELS[sess.mode]} verification on {sess.model}…[/]"))
+            loading.mount(Static(f"[#c2a36b]Running {MODE_LABELS[sess.mode]} verification on {sess.model}…[/]"))
 
         scroll.scroll_end(animate=False)
 
@@ -981,12 +1072,12 @@ class HoneTUI(App[None]):
 
         verified_results = [e.result for e in sess.entries if e.result is not None]
         if not verified_results:
-            hero.update("[bold #e6edf3]Ready[/]\n[#8b949e]Send a prompt to inspect confidence, route, and checks.[/]")
+            hero.update("[bold #d8dee9]Ready[/]\n[#7b8496]Send a prompt to inspect confidence, route, and checks.[/]")
             body.update(
-                f"[#8b949e]Active model[/]  {sess.model}\n"
-                f"[#8b949e]Mode[/]          {MODE_LABELS[sess.mode]}\n"
-                f"[#8b949e]Context[/]       {'Attached' if sess.context else 'None'}\n\n"
-                "[#6e7681]Tip: Compare mode runs raw 1-pass alongside HoneLM so you can spot prevented errors.[/]"
+                f"[#7b8496]Active model[/]  {sess.model}\n"
+                f"[#7b8496]Mode[/]          {MODE_LABELS[sess.mode]}\n"
+                f"[#7b8496]Context[/]       {'Attached' if sess.context else 'None'}\n\n"
+                "[#5c6578]Tip: Compare mode runs raw 1-pass alongside HoneLM so you can spot prevented errors.[/]"
             )
             return
 
@@ -994,51 +1085,51 @@ class HoneTUI(App[None]):
         pct = int(round(last.confidence * 100))
         filled = max(0, min(18, round(last.confidence * 18)))
         if last.abstained:
-            accent = "#e3b341"
+            accent = "#c2a36b"
             status_note = "Abstained safely instead of guessing"
         elif last.task_type == "baseline":
-            accent = "#8b949e"
+            accent = "#7b8496"
             status_note = "Unverified raw single-pass output"
         elif pct >= 75:
-            accent = "#3fb998"
+            accent = "#74a892"
             status_note = "Verified across consistency checks"
         else:
-            accent = "#e3b341"
+            accent = "#c2a36b"
             status_note = "Lower agreement across sampled paths"
 
-        bar = f"[{accent}]{'━' * filled}[/][#2b3544]{'─' * (18 - filled)}[/]"
+        bar = f"[{accent}]{'━' * filled}[/][#262b36]{'─' * (18 - filled)}[/]"
         hero.update(
-            f"[bold {accent}]{pct}%[/]  [#8b949e]HoneScore[/]\n"
+            f"[bold {accent}]{pct}%[/]  [#7b8496]HoneScore[/]\n"
             f"{bar}\n"
-            f"[#c9d1d9]{status_note}[/]"
+            f"[#b7c0d0]{status_note}[/]"
         )
 
         avg_conf = sum(r.confidence for r in verified_results) / len(verified_results)
         abstained_cnt = sum(1 for r in verified_results if r.abstained)
         total_tok = sum(r.total_tokens for r in verified_results)
-        checks_lines = "\n".join(f"[#3fb998]•[/] {c}" for c in last.checks)
+        checks_lines = "\n".join(f"[#74a892]•[/] {c}" for c in last.checks)
 
         body.update(
-            f"[bold #e6edf3]Latest turn[/]\n"
-            f"[#8b949e]Route[/]      [#58a6ff]{last.task_type}[/]\n"
-            f"[#8b949e]Paths[/]      {last.paths_sampled} sampled ({last.llm_calls} calls)\n"
-            f"[#8b949e]Compute[/]    {last.total_tokens} tok in {last.latency_ms / 1000.0:.2f}s\n\n"
-            f"[bold #e6edf3]Checks run[/]\n{checks_lines}\n\n"
-            f"[bold #e6edf3]Session totals[/]\n"
-            f"[#8b949e]Turns[/]      {sess.turn_count}\n"
-            f"[#8b949e]Avg score[/]  {avg_conf * 100:.0f}%\n"
-            f"[#8b949e]Abstained[/]  {abstained_cnt}\n"
-            f"[#8b949e]Tokens[/]     {total_tok}"
+            f"[bold #d8dee9]Latest turn[/]\n"
+            f"[#7b8496]Route[/]      [#7c9bb8]{last.task_type}[/]\n"
+            f"[#7b8496]Paths[/]      {last.paths_sampled} sampled ({last.llm_calls} calls)\n"
+            f"[#7b8496]Compute[/]    {last.total_tokens} tok in {last.latency_ms / 1000.0:.2f}s\n\n"
+            f"[bold #d8dee9]Checks run[/]\n{checks_lines}\n\n"
+            f"[bold #d8dee9]Session totals[/]\n"
+            f"[#7b8496]Turns[/]      {sess.turn_count}\n"
+            f"[#7b8496]Avg score[/]  {avg_conf * 100:.0f}%\n"
+            f"[#7b8496]Abstained[/]  {abstained_cnt}\n"
+            f"[#7b8496]Tokens[/]     {total_tok}"
         )
 
     @staticmethod
     def _format_result_badge(res: HoneResult) -> str:
         pct = int(round(res.confidence * 100))
         if res.abstained:
-            return f"[#e3b341]Abstained ({pct}%)[/]"
+            return f"[#c2a36b]Abstained ({pct}%)[/]"
         if res.task_type == "baseline":
-            return "[#8b949e]Raw 1-pass[/]"
-        color = "#3fb998" if pct >= 75 else "#e3b341"
+            return "[#7b8496]Raw 1-pass[/]"
+        color = "#74a892" if pct >= 75 else "#c2a36b"
         return f"[{color}]{pct}% verified[/]"
 
     # ------------------------------------------------------------------
@@ -1081,6 +1172,7 @@ class HoneTUI(App[None]):
             _after,
         )
 
+    @on(Button.Pressed, "#btn-model-pick")
     @on(Button.Pressed, "#btn-side-model")
     def action_switch_model(self) -> None:
         def _after(choice: tuple[str, SessionMode] | None) -> None:
@@ -1090,15 +1182,16 @@ class HoneTUI(App[None]):
             sess = self.active_session
             sess.model = model_name
             sess.mode = mode
-            sess.entries.append(
-                ChatEntry(role="system", text=f"Updated chat to `{model_name}` in **{MODE_LABELS[mode]}** mode.")
-            )
+            if sess.entries:
+                sess.entries.append(
+                    ChatEntry(role="system", text=f"Updated chat to `{model_name}` in **{MODE_LABELS[mode]}** mode.")
+                )
             self._render_all()
             self.query_one("#prompt-input", Input).focus()
 
         self.push_screen(
             NewSessionModal(
-                heading=f"Configure {self.active_session.title}",
+                heading=f"Select model for {self.active_session.title}",
                 models=self.available_models,
                 default_model=self.active_session.model,
                 default_mode=self.active_session.mode,
@@ -1111,9 +1204,7 @@ class HoneTUI(App[None]):
         sess = self.active_session
         idx = (MODE_ORDER.index(sess.mode) + 1) % len(MODE_ORDER)
         sess.mode = MODE_ORDER[idx]
-        self._render_topbar()
-        self._render_sidebar()
-        self._render_composer_badges()
+        self._render_all()
         self.notify(f"{MODE_LABELS[sess.mode]} — {MODE_DESCRIPTIONS[sess.mode]}", timeout=2)
 
     @on(Button.Pressed, "#btn-side-ctx")

@@ -1,4 +1,4 @@
-"""CLI entry point for HoneLM (multi-session TUI launcher + single-shot CLI)."""
+"""CLI entry point for HoneLM (one-word `honelm` TUI launcher + `ask` CLI)."""
 
 from __future__ import annotations
 
@@ -23,15 +23,16 @@ def _build_ask_parser() -> argparse.ArgumentParser:
 
 def _build_tui_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
-        prog="honelm run",
-        description="Launch HoneLM multi-session TUI with one or more chat sessions",
+        prog="honelm",
+        description="Launch the HoneLM multi-session TUI (use `honelm ask` for single-shot CLI queries)",
     )
     p.add_argument(
         "models",
         nargs="*",
-        default=["llama3.2:1b"],
-        help="One or more model tags to open as concurrent sessions (default: llama3.2:1b)",
+        default=[],
+        help="Optional model tag(s) to open as concurrent sessions",
     )
+    p.add_argument("-m", "--model", dest="model_flag", default=None, help="Model tag to open")
     p.add_argument("--base-url", default="http://127.0.0.1:11434", help="Ollama server URL")
     p.add_argument(
         "--mode",
@@ -45,40 +46,46 @@ def _build_tui_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     args_list = list(sys.argv[1:] if argv is None else argv)
 
-    # Subcommands: `honelm` (no args), `honelm run ...`, `honelm tui ...` -> launch TUI
-    if not args_list or args_list[0] in ("run", "tui"):
-        sub_args = args_list[1:] if args_list else []
-        parsed = _build_tui_parser().parse_args(sub_args)
-        from honelm.tui import launch_tui
-
-        return launch_tui(
-            models=parsed.models or ["llama3.2:1b"],
-            base_url=parsed.base_url,
-            mode=parsed.mode,
+    # Single-shot mode: `honelm ask "<prompt>" ...`
+    if args_list and args_list[0] == "ask":
+        args = _build_ask_parser().parse_args(args_list[1:])
+        client = OllamaClient(model=args.model, base_url=args.base_url)
+        engine = HoneEngine(client)
+        result = (
+            engine.baseline(args.prompt)
+            if args.baseline
+            else engine.generate(args.prompt, context=args.context)
         )
+        if args.as_json:
+            print(json.dumps(result.__dict__, indent=2, default=str))
+        else:
+            print(result.answer)
+            print(
+                f"\n[HoneLM | route={result.task_type} | conf={result.confidence:.2f} | "
+                f"abstained={result.abstained} | calls={result.llm_calls} | {result.latency_ms:.0f}ms]",
+                file=sys.stderr,
+            )
+        return 0
 
-    # `honelm ask "<prompt>" ...` or legacy `honelm "<prompt>" ...`
-    ask_args = args_list[1:] if args_list[0] == "ask" else args_list
-    args = _build_ask_parser().parse_args(ask_args)
+    # Strip optional `run` / `tui` subcommand so `honelm`, `honelm llama3.2:1b`, and `honelm run ...` all open the TUI
+    tui_args = args_list[1:] if args_list and args_list[0] in ("run", "tui") else args_list
+    parsed = _build_tui_parser().parse_args(tui_args)
 
-    client = OllamaClient(model=args.model, base_url=args.base_url)
-    engine = HoneEngine(client)
-    result = (
-        engine.baseline(args.prompt)
-        if args.baseline
-        else engine.generate(args.prompt, context=args.context)
+    models = list(parsed.models)
+    if parsed.model_flag and parsed.model_flag not in models:
+        models.insert(0, parsed.model_flag)
+
+    if not models:
+        installed = OllamaClient(base_url=parsed.base_url).list_models()
+        models = [installed[0]] if installed else ["llama3.2:1b"]
+
+    from honelm.tui import launch_tui
+
+    return launch_tui(
+        models=models,
+        base_url=parsed.base_url,
+        mode=parsed.mode,
     )
-
-    if args.as_json:
-        print(json.dumps(result.__dict__, indent=2, default=str))
-    else:
-        print(result.answer)
-        print(
-            f"\n[HoneLM | route={result.task_type} | conf={result.confidence:.2f} | "
-            f"abstained={result.abstained} | calls={result.llm_calls} | {result.latency_ms:.0f}ms]",
-            file=sys.stderr,
-        )
-    return 0
 
 
 if __name__ == "__main__":

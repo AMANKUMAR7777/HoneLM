@@ -47,10 +47,12 @@ ollama pull llama3.2:1b
 # 2. Install HoneLM (includes the Textual TUI)
 pip install -e .
 
-# 3. Launch the multi-session TUI (single model or multiple concurrent models!)
-honelm run llama3.2:1b
-honelm run llama3.2:1b qwen3:4b-instruct   # opens two live chat sessions at once
-# or: python -m honelm tui
+# 3. Launch the multi-session TUI with one word (just like `opencode`!)
+honelm
+
+# Or launch directly on specific model(s) as concurrent chat sessions
+honelm llama3.2:1b
+honelm llama3.2:1b qwen3:4b-instruct
 
 # 4. Single-shot CLI query
 honelm ask "A warehouse has 148 boxes..." --model llama3.2:1b
